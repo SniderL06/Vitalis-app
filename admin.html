@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Panel de Control del Coach – VITALIS</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="styles.css"/>
+
+  <!-- Firebase Scripts -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+</head>
+<body>
+
+  <!-- ── Barra de Navegación Admin ── -->
+  <nav class="navbar">
+    <a href="index.html" class="brand-wrapper">
+      <div class="brand-badge"><img src="vitalis-badge.png" alt="V" onerror="this.src='vitalis-logo-full.png'"/></div>
+      <div class="brand-title">VITALIS <span style="font-size: 0.8rem; background: var(--gold); color: #000; padding: 2px 8px; border-radius: 4px; vertical-align: middle; margin-left: 6px;">COACH</span></div>
+    </a>
+
+    <ul class="nav-links">
+      <li><a href="index.html" class="nav-link" target="_blank">Ver Sitio Público ↗</a></li>
+      <li><a href="dashboard.html" class="nav-link">Vista Cliente</a></li>
+    </ul>
+
+    <div style="display: flex; gap: 14px; align-items: center;">
+      <span id="admin-user-display" style="font-size: 0.85rem; color: var(--gold);">Coach Admin</span>
+      <button class="btn btn-secondary btn-sm" onclick="handleLogout()">Cerrar Sesión</button>
+    </div>
+  </nav>
+
+  <div class="container" style="padding-top: 36px; padding-bottom: 70px;">
+    
+    <!-- ── Pestañas de Gestión ── -->
+    <div style="display: flex; gap: 10px; margin-bottom: 30px; border-bottom: 1px solid var(--border); padding-bottom: 14px; flex-wrap: wrap;">
+      <button class="btn btn-gold btn-sm tab-btn active" onclick="switchTab('citas')">🗓️ Control de Citas (5/hora)</button>
+      <button class="btn btn-secondary btn-sm tab-btn" onclick="switchTab('noticias')">📢 Avisos y Cierres</button>
+      <button class="btn btn-secondary btn-sm tab-btn" onclick="switchTab('galeria')">📸 Galería de Fotos</button>
+      <button class="btn btn-secondary btn-sm tab-btn" onclick="switchTab('usuarios')">👥 Atletas Registrados</button>
+    </div>
+
+    <!-- ── SECCIÓN 1: CONTROL DE CITAS ── -->
+    <div id="tab-citas" class="tab-pane">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+        <div>
+          <h2 style="font-size: 1.6rem; color: #fff;">Supervisión de Citas</h2>
+          <div style="font-size: 0.85rem; color: var(--text-muted);">
+            Consulta quiénes asistirán en cada hora (capacidad máxima de 5 personas).
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 10px; align-items: center;">
+          <input type="date" id="filter-date" class="form-input" style="padding: 8px 12px; width: auto;" onchange="renderAppointmentsList()"/>
+          <button class="btn btn-secondary btn-sm" onclick="resetDateFilter()">Hoy</button>
+        </div>
+      </div>
+
+      <!-- Resumen rápido de hoy -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 28px;">
+        <div class="card" style="padding: 16px 20px;">
+          <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Total Citas Activas</div>
+          <div id="stat-total-apts" style="font-size: 1.8rem; font-weight: 800; color: var(--gold); margin-top: 4px;">0</div>
+        </div>
+        <div class="card" style="padding: 16px 20px;">
+          <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Citas para Hoy</div>
+          <div id="stat-today-apts" style="font-size: 1.8rem; font-weight: 800; color: #fff; margin-top: 4px;">0</div>
+        </div>
+        <div class="card" style="padding: 16px 20px;">
+          <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Capacidad por Turno</div>
+          <div style="font-size: 1.8rem; font-weight: 800; color: var(--success); margin-top: 4px;">5 Atletas</div>
+        </div>
+      </div>
+
+      <!-- Tabla de Citas -->
+      <div class="card" style="padding: 0; overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
+          <thead>
+            <tr style="border-bottom: 1px solid var(--border); background: var(--bg-card-alt); color: var(--gold);">
+              <th style="padding: 14px 20px;">Atleta</th>
+              <th style="padding: 14px 20px;">Fecha</th>
+              <th style="padding: 14px 20px;">Horario</th>
+              <th style="padding: 14px 20px;">Ocupación Slot</th>
+              <th style="padding: 14px 20px;">Estado</th>
+              <th style="padding: 14px 20px; text-align: right;">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="admin-appointments-tbody">
+            <tr><td colspan="6" style="padding: 30px; text-align: center; color: var(--text-muted);">Cargando citas...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── SECCIÓN 2: AVISOS Y CIERRES ── -->
+    <div id="tab-noticias" class="tab-pane" style="display: none;">
+      <div style="display: grid; grid-template-columns: 360px 1fr; gap: 30px; align-items: start;">
+        
+        <!-- Formulario nuevo aviso -->
+        <div class="card">
+          <h3 style="font-size: 1.25rem; color: #fff; margin-bottom: 16px;">Publicar Noticia o Cierre</h3>
+          
+          <form onsubmit="handleSaveNews(event)">
+            <div class="form-group">
+              <label>Título del Aviso</label>
+              <input type="text" id="news-title-input" class="form-input" placeholder="Ej: Cerrado por Mantenimiento" required/>
+            </div>
+            
+            <div class="form-group">
+              <label>Tipo de Noticia</label>
+              <select id="news-type-input" class="form-input" style="background:#1c1c1c;">
+                <option value="announcement">📣 Anuncio General</option>
+                <option value="closed">⛔ Día Cerrado / No Laboral</option>
+                <option value="info">ℹ️ Información de Horarios</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Mensaje Detallado</label>
+              <textarea id="news-content-input" class="form-input" rows="4" placeholder="Explica los detalles a tus atletas..." required></textarea>
+            </div>
+
+            <div class="form-group" style="display: flex; align-items: center; gap: 10px;">
+              <input type="checkbox" id="news-pinned-input" style="width: 18px; height: 18px; accent-color: var(--gold);"/>
+              <label for="news-pinned-input" style="margin-bottom: 0; cursor: pointer; text-transform: none;">Fijar como aviso destacado en portada</label>
+            </div>
+
+            <button type="submit" class="btn btn-gold btn-block" style="margin-top: 14px;">Publicar Aviso</button>
+          </form>
+        </div>
+
+        <!-- Lista de noticias publicadas -->
+        <div>
+          <h3 style="font-size: 1.25rem; color: #fff; margin-bottom: 16px;">Avisos Activos</h3>
+          <div id="admin-news-list" style="display: flex; flex-direction: column; gap: 14px;">
+            <!-- Se rellena con JS -->
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── SECCIÓN 3: GALERÍA DE FOTOS ── -->
+    <div id="tab-galeria" class="tab-pane" style="display: none;">
+      <div class="card" style="margin-bottom: 24px;">
+        <h3 style="font-size: 1.25rem; color: #fff; margin-bottom: 8px;">Subir Nueva Foto</h3>
+        <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 18px;">
+          Sube imágenes del centro, los equipos o las sesiones para que aparezcan en la galería del sitio.
+        </p>
+
+        <div style="display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end;">
+          <div style="flex: 1; min-width: 240px;">
+            <label style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">URL de la Imagen o Archivo local</label>
+            <input type="text" id="photo-url-input" class="form-input" placeholder="https://ejemplo.com/foto.jpg o vitalis-bg.png"/>
+          </div>
+          <div style="flex: 1; min-width: 240px;">
+            <label style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">Pie de Foto / Título</label>
+            <input type="text" id="photo-caption-input" class="form-input" placeholder="Zona de Entrenamiento Funcional"/>
+          </div>
+          <div>
+            <label class="btn btn-secondary btn-sm" style="margin-bottom: 0; cursor: pointer;">
+              Subir desde PC
+              <input type="file" id="file-photo-input" accept="image/*" style="display: none;" onchange="handleLocalPhoto(event)"/>
+            </label>
+            <button class="btn btn-gold btn-sm" onclick="saveNewPhoto()">Guardar Foto</button>
+          </div>
+        </div>
+      </div>
+
+      <h3 style="font-size: 1.2rem; color: #fff; margin-bottom: 16px;">Fotos en la Galería</h3>
+      <div id="admin-gallery-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px;">
+        <!-- Rellenado dinámicamente -->
+      </div>
+    </div>
+
+    <!-- ── SECCIÓN 4: ATLETAS / USUARIOS ── -->
+    <div id="tab-usuarios" class="tab-pane" style="display: none;">
+      <div class="card" style="padding: 0; overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
+          <thead>
+            <tr style="border-bottom: 1px solid var(--border); background: var(--bg-card-alt); color: var(--gold);">
+              <th style="padding: 14px 20px;">Nombre</th>
+              <th style="padding: 14px 20px;">Correo Electrónico</th>
+              <th style="padding: 14px 20px;">Rol</th>
+              <th style="padding: 14px 20px;">Citas Agendadas</th>
+              <th style="padding: 14px 20px;">Fecha Registro</th>
+            </tr>
+          </thead>
+          <tbody id="admin-users-tbody">
+            <!-- Se rellena con JS -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="toast-box" id="toast-box"></div>
+
+  <!-- Scripts -->
+  <script src="data.js"></script>
+  <script src="firebase-config.js"></script>
+  <script>
+    let currentUser = null;
+    let allAppointments = [];
+    let allUsers = [];
+
+    async function initAdmin() {
+      currentUser = await VitalisData.getCurrentUser();
+      if (!currentUser || currentUser.role !== 'admin') {
+        window.location.href = 'index.html';
+        return;
+      }
+
+      document.getElementById('admin-user-display').textContent = `Coach: ${currentUser.name || currentUser.email}`;
+
+      resetDateFilter();
+      await loadAdminData();
+    }
+
+    async function loadAdminData() {
+      allAppointments = await VitalisData.getAppointments();
+      allUsers = await VitalisData.getUsers();
+      renderAppointmentsList();
+      renderNewsList();
+      renderGallery();
+      renderUsersList();
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-pane').forEach(el => el.style.display = 'none');
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('btn-gold', 'active');
+        btn.classList.add('btn-secondary');
+      });
+
+      document.getElementById(`tab-${tabName}`).style.display = 'block';
+      event.target.classList.remove('btn-secondary');
+      event.target.classList.add('btn-gold', 'active');
+    }
+
+    // ── Citas ──
+    function resetDateFilter() {
+      const now = new Date();
+      const todayStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+      document.getElementById('filter-date').value = todayStr;
+      renderAppointmentsList();
+    }
+
+    function renderAppointmentsList() {
+      const selectedDate = document.getElementById('filter-date').value;
+      const tbody = document.getElementById('admin-appointments-tbody');
+
+      const todayStr = new Date().toISOString().split('T')[0];
+      const activeApts = allAppointments.filter(a => a.status !== 'cancelled');
+
+      document.getElementById('stat-total-apts').textContent = activeApts.length;
+      document.getElementById('stat-today-apts').textContent = activeApts.filter(a => a.date === todayStr).length;
+
+      // Filtrar citas
+      let filtered = allAppointments;
+      if (selectedDate) {
+        filtered = filtered.filter(a => a.date === selectedDate);
+      }
+      filtered.sort((a, b) => a.date.localeCompare(b.date) || a.hour - b.hour);
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="padding: 30px; text-align: center; color: var(--text-muted);">No hay citas registradas para esta fecha.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(apt => {
+        const count = Rules.slotCount(allAppointments, apt.date, apt.hour);
+        const isCancelled = (apt.status === 'cancelled');
+
+        return `
+          <tr style="border-bottom: 1px solid var(--border); ${isCancelled ? 'opacity: 0.5;' : ''}">
+            <td style="padding: 14px 20px;">
+              <strong>${apt.userName || 'Atleta'}</strong>
+              <div style="font-size: 0.75rem; color: var(--text-muted);">${apt.userEmail || ''}</div>
+            </td>
+            <td style="padding: 14px 20px;">${apt.date}</td>
+            <td style="padding: 14px 20px; font-weight: 700; color: var(--gold);">${apt.hour}:00 ${apt.hour < 12 ? 'AM' : 'PM'}</td>
+            <td style="padding: 14px 20px;">
+              <span class="slot-badge" style="${count >= 5 ? 'background:var(--danger-bg);color:var(--danger);' : 'background:rgba(212,175,55,0.15);color:var(--gold);'}">
+                ${count} / 5 ocupados
+              </span>
+            </td>
+            <td style="padding: 14px 20px;">
+              ${isCancelled ? '<span style="color:var(--danger);">Cancelada</span>' : '<span style="color:var(--success);">Confirmada</span>'}
+            </td>
+            <td style="padding: 14px 20px; text-align: right;">
+              ${!isCancelled ? `
+                <button class="btn btn-danger btn-sm" onclick="cancelAptAdmin('${apt.id}')">Cancelar</button>
+              ` : '—'}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function cancelAptAdmin(aptId) {
+      if (!confirm('¿Deseas cancelar esta cita? El cupo quedará libre de inmediato.')) return;
+      await VitalisData.cancelAppointment(aptId);
+      showToast('Cita cancelada. Cupo liberado.', 'gold');
+      await loadAdminData();
+    }
+
+    // ── Noticias & Cierres ──
+    async function handleSaveNews(e) {
+      e.preventDefault();
+      const title = document.getElementById('news-title-input').value.trim();
+      const type = document.getElementById('news-type-input').value;
+      const content = document.getElementById('news-content-input').value.trim();
+      const pinned = document.getElementById('news-pinned-input').checked;
+
+      await VitalisData.saveNews({
+        title,
+        type,
+        content,
+        pinned,
+        date: new Date().toISOString()
+      });
+
+      showToast('Aviso publicado correctamente', 'gold');
+      document.getElementById('news-title-input').value = '';
+      document.getElementById('news-content-input').value = '';
+      document.getElementById('news-pinned-input').checked = false;
+      renderNewsList();
+    }
+
+    async function renderNewsList() {
+      const news = await VitalisData.getNews();
+      const list = document.getElementById('admin-news-list');
+      if (news.length === 0) {
+        list.innerHTML = '<div style="color: var(--text-muted);">No hay avisos publicados.</div>';
+        return;
+      }
+
+      list.innerHTML = news.map(n => `
+        <div class="card" style="display: flex; justify-content: space-between; align-items: start;">
+          <div>
+            <div style="font-size: 0.75rem; color: var(--gold); font-weight: 700; text-transform: uppercase;">
+              ${n.type === 'closed' ? '⛔ DÍA CERRADO' : (n.pinned ? '📌 FIJADO' : 'NOTICIA')}
+            </div>
+            <h4 style="font-size: 1.1rem; color: #fff; margin: 4px 0;">${n.title}</h4>
+            <p style="color: var(--text-muted); font-size: 0.88rem;">${n.content}</p>
+            <div style="font-size: 0.75rem; color: var(--text-dim); margin-top: 8px;">
+              ${new Date(n.date).toLocaleDateString()}
+            </div>
+          </div>
+          <button class="btn btn-danger btn-sm" onclick="deleteNewsItem('${n.id}')">Eliminar</button>
+        </div>
+      `).join('');
+    }
+
+    async function deleteNewsItem(id) {
+      if (!confirm('¿Eliminar este aviso?')) return;
+      await VitalisData.deleteNews(id);
+      showToast('Aviso eliminado', 'info');
+      renderNewsList();
+    }
+
+    // ── Galería ──
+    function handleLocalPhoto(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        document.getElementById('photo-url-input').value = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function saveNewPhoto() {
+      const url = document.getElementById('photo-url-input').value.trim();
+      const caption = document.getElementById('photo-caption-input').value.trim();
+      if (!url) return showToast('Debes ingresar la URL o subir un archivo', 'danger');
+
+      await VitalisData.addPhotos([{ url, caption: caption || 'Instalaciones VITALIS', createdAt: new Date().toISOString() }]);
+      showToast('Foto agregada a la galería', 'gold');
+      document.getElementById('photo-url-input').value = '';
+      document.getElementById('photo-caption-input').value = '';
+      renderGallery();
+    }
+
+    async function renderGallery() {
+      const photos = await VitalisData.getGallery();
+      const grid = document.getElementById('admin-gallery-grid');
+      if (photos.length === 0) {
+        grid.innerHTML = '<div style="color: var(--text-muted);">No hay fotos publicadas.</div>';
+        return;
+      }
+
+      grid.innerHTML = photos.map(p => `
+        <div style="border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); position: relative; height: 180px;">
+          <img src="${p.url}" alt="${p.caption || ''}" style="width: 100%; height: 100%; object-fit: cover;"/>
+          <button style="position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.7); border: none; color: var(--danger); padding: 4px 8px; border-radius: 4px; cursor: pointer;" onclick="deleteGalleryPhoto('${p.id}')">✕</button>
+        </div>
+      `).join('');
+    }
+
+    async function deleteGalleryPhoto(id) {
+      if (!confirm('¿Eliminar esta foto de la galería?')) return;
+      await VitalisData.deletePhoto(id);
+      showToast('Foto eliminada', 'info');
+      renderGallery();
+    }
+
+    // ── Usuarios ──
+    function renderUsersList() {
+      const tbody = document.getElementById('admin-users-tbody');
+      if (allUsers.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="padding: 24px; text-align: center; color: var(--text-muted);">No hay usuarios registrados.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = allUsers.map(u => {
+        const userApts = allAppointments.filter(a => a.userId === u.id && a.status !== 'cancelled').length;
+        return `
+          <tr style="border-bottom: 1px solid var(--border);">
+            <td style="padding: 14px 20px;"><strong>${u.name || 'Sin nombre'}</strong></td>
+            <td style="padding: 14px 20px;">${u.email}</td>
+            <td style="padding: 14px 20px;">
+              <span class="slot-badge" style="${u.role === 'admin' ? 'background:rgba(212,175,55,0.2);color:var(--gold);' : 'background:#222;color:#aaa;'}">
+                ${u.role === 'admin' ? 'COACH / ADMIN' : 'ATLETA'}
+              </span>
+            </td>
+            <td style="padding: 14px 20px;">${userApts} citas activas</td>
+            <td style="padding: 14px 20px; font-size: 0.8rem; color: var(--text-muted);">${new Date(u.createdAt || Date.now()).toLocaleDateString()}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function handleLogout() {
+      await VitalisData.logout();
+      window.location.href = 'index.html';
+    }
+
+    function showToast(msg, type = 'gold') {
+      const box = document.getElementById('toast-box');
+      const t = document.createElement('div');
+      t.className = 'toast';
+      t.innerHTML = `<span>${type === 'danger' ? '⚠️' : '⚡'}</span> <span>${msg}</span>`;
+      box.appendChild(t);
+      setTimeout(() => t.remove(), 3500);
+    }
+
+    initAdmin();
+  </script>
+</body>
+</html>

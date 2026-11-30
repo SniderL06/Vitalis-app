@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Mi Agenda – VITALIS</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="styles.css"/>
+
+  <!-- Firebase Scripts -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+</head>
+<body>
+
+  <!-- ── Barra de Navegación ── -->
+  <nav class="navbar">
+    <a href="index.html" class="brand-wrapper">
+      <div class="brand-badge"><img src="vitalis-badge.png" alt="V" onerror="this.src='vitalis-logo-full.png'"/></div>
+      <div class="brand-title">VITALIS</div>
+    </a>
+
+    <ul class="nav-links">
+      <li><a href="index.html" class="nav-link">Inicio</a></li>
+      <li><a href="dashboard.html" class="nav-link active">Mi Agenda</a></li>
+    </ul>
+
+    <div style="display: flex; gap: 14px; align-items: center;">
+      <span id="user-display-name" style="font-size: 0.9rem; color: var(--gold); font-weight: 600;">Cargando...</span>
+      <button class="btn btn-secondary btn-sm" onclick="handleLogout()">Salir</button>
+    </div>
+  </nav>
+
+  <div class="container" style="padding-top: 40px; padding-bottom: 70px;">
+    
+    <div style="display: grid; grid-template-columns: 320px 1fr; gap: 30px; align-items: start;">
+      
+      <!-- ── Panel Lateral: Estado de Usuario & Próximas Citas ── -->
+      <div>
+        <!-- Cuota Semanal -->
+        <div class="card" style="margin-bottom: 24px;">
+          <div style="font-size: 0.8rem; color: var(--gold); font-weight: 700; text-transform: uppercase;">Estado Semanal</div>
+          <h3 style="font-size: 1.2rem; margin: 6px 0 14px; color: #fff;">Cuota de Visitas</h3>
+          
+          <div style="display: flex; justify-content: space-between; font-size: 0.88rem; margin-bottom: 8px;">
+            <span>Horas reservadas esta semana</span>
+            <strong id="quota-number" style="color: var(--gold);">0 / 4</strong>
+          </div>
+          
+          <div style="height: 8px; background: #222; border-radius: 4px; overflow: hidden;">
+            <div id="quota-bar-fill" style="height: 100%; width: 0%; background: linear-gradient(90deg, var(--gold-dark), var(--gold)); transition: width 0.4s;"></div>
+          </div>
+
+          <div style="margin-top: 16px; font-size: 0.8rem; color: var(--text-muted); line-height: 1.5;">
+            • Máximo <strong>1 hora por día</strong><br>
+            • Máximo <strong>4 horas por semana</strong><br>
+            • Cupo máximo de <strong>5 personas por hora</strong>
+          </div>
+        </div>
+
+        <!-- Mis Citas Agendadas -->
+        <div class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <h3 style="font-size: 1.1rem; color: #fff;">Mis Citas Activas</h3>
+            <span id="active-apts-count" class="slot-badge" style="background: rgba(212,175,55,0.15); color: var(--gold);">0</span>
+          </div>
+
+          <div id="my-appointments-list" style="display: flex; flex-direction: column; gap: 12px;">
+            <div style="color: var(--text-muted); font-size: 0.85rem;">Cargando tus citas...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Calendario Interactivo con cupos de 5 ── -->
+      <div>
+        <div class="card" style="padding: 24px 28px;">
+          
+          <!-- Controles de Semana -->
+          <div class="calendar-header">
+            <div>
+              <h2 style="font-size: 1.5rem; color: #fff; margin-bottom: 4px;">Horarios Disponibles</h2>
+              <div style="font-size: 0.85rem; color: var(--text-muted);">
+                Lunes a Sábado · 7:00 AM – 7:00 PM · <strong>Hasta 5 atletas por hora</strong>
+              </div>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <button class="btn btn-secondary btn-sm" id="btn-prev-week" onclick="navigateWeek(-1)">← Anterior</button>
+              <span id="week-display-label" style="font-size: 0.95rem; font-weight: 700; color: var(--gold); min-width: 170px; text-align: center;">...</span>
+              <button class="btn btn-secondary btn-sm" onclick="navigateWeek(1)">Siguiente →</button>
+            </div>
+          </div>
+
+          <!-- Leyenda de colores -->
+          <div style="display: flex; gap: 18px; flex-wrap: wrap; margin-bottom: 20px; font-size: 0.8rem; border-top: 1px solid var(--border); padding-top: 16px;">
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <span style="width: 12px; height: 12px; border-radius: 3px; background: rgba(62,207,142,0.3); border: 1px solid var(--success);"></span>
+              <span>Libre (5 cupos)</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <span style="width: 12px; height: 12px; border-radius: 3px; background: rgba(245,166,35,0.3); border: 1px solid var(--warning);"></span>
+              <span>Cupo parcial (1–4)</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <span style="width: 12px; height: 12px; border-radius: 3px; background: rgba(212,175,55,0.3); border: 1px solid var(--gold);"></span>
+              <span>Mi Cita</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <span style="width: 12px; height: 12px; border-radius: 3px; background: var(--danger-bg); border: 1px solid var(--danger);"></span>
+              <span>Lleno (5/5)</span>
+            </div>
+          </div>
+
+          <!-- Grid del Calendario -->
+          <div class="week-grid" id="week-calendar-grid">
+            <!-- Rellenado dinámicamente con los 6 días y sus horas -->
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- ── Modal Confirmar Cita ── -->
+  <div class="modal-overlay" id="modal-confirm-apt" style="display: none;">
+    <div class="modal-box">
+      <button class="modal-close" onclick="closeModal('modal-confirm-apt')">✕</button>
+      <div style="font-size: 0.8rem; color: var(--gold); font-weight: 700; text-transform: uppercase;">Confirmación de Reserva</div>
+      <h3 style="font-size: 1.35rem; margin: 6px 0 16px; color: #fff;">Agendar Visita</h3>
+
+      <div style="background: #1c1c1c; border: 1px solid var(--border-gold); border-radius: var(--radius); padding: 18px; margin-bottom: 20px;">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+          <span style="color: var(--text-muted); font-size: 0.85rem;">Fecha:</span>
+          <strong id="modal-apt-date" style="color: #fff;">-</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+          <span style="color: var(--text-muted); font-size: 0.85rem;">Horario:</span>
+          <strong id="modal-apt-time" style="color: var(--gold);">-</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between;">
+          <span style="color: var(--text-muted); font-size: 0.85rem;">Cupos libres restantes:</span>
+          <strong id="modal-apt-capacity" style="color: var(--success);">-</strong>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 12px;">
+        <button class="btn btn-secondary btn-block" onclick="closeModal('modal-confirm-apt')">Cancelar</button>
+        <button class="btn btn-gold btn-block" id="btn-submit-booking" onclick="executeBooking()">Confirmar Reserva</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Modal Cancelar Cita ── -->
+  <div class="modal-overlay" id="modal-cancel-apt" style="display: none;">
+    <div class="modal-box">
+      <button class="modal-close" onclick="closeModal('modal-cancel-apt')">✕</button>
+      <div style="font-size: 0.8rem; color: var(--danger); font-weight: 700; text-transform: uppercase;">Cancelar Visita</div>
+      <h3 style="font-size: 1.35rem; margin: 6px 0 16px; color: #fff;">¿Deseas cancelar esta cita?</h3>
+      
+      <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 20px;">
+        Al cancelar, liberarás tu cupo en este horario para que otro compañero pueda utilizarlo.
+      </p>
+
+      <div id="cancel-details-box" style="background: #1c1c1c; border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 20px; font-size: 0.9rem;">
+        -
+      </div>
+
+      <div style="display: flex; gap: 12px;">
+        <button class="btn btn-secondary btn-block" onclick="closeModal('modal-cancel-apt')">Mantener Cita</button>
+        <button class="btn btn-danger btn-block" id="btn-submit-cancel" onclick="executeCancellation()">Liberar Cupo</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-box" id="toast-box"></div>
+
+  <!-- Scripts -->
+  <script src="data.js"></script>
+  <script src="firebase-config.js"></script>
+  <script>
+    let currentUser = null;
+    let allAppointments = [];
+    let currentWeekOffset = 0;
+    let selectedSlot = null;
+    let aptToCancelId = null;
+
+    const DAY_NAMES = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+    const MONTH_NAMES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+
+    async function initDashboard() {
+      currentUser = await VitalisData.getCurrentUser();
+      if (!currentUser) {
+        window.location.href = 'index.html';
+        return;
+      }
+
+      document.getElementById('user-display-name').textContent = currentUser.name || currentUser.email;
+
+      // Cargar citas y escuchar cambios en tiempo real
+      await reloadAppointments();
+      VitalisData.onAppointmentsChanged((updated) => {
+        allAppointments = updated;
+        renderAll();
+      });
+    }
+
+    async function reloadAppointments() {
+      allAppointments = await VitalisData.getAppointments();
+      renderAll();
+    }
+
+    function renderAll() {
+      renderCalendar();
+      renderMySidebar();
+    }
+
+    // ── Navegación de Semanas ──
+    function getWeekDates(offset = 0) {
+      const now = new Date();
+      now.setHours(12, 0, 0, 0);
+      const day = now.getDay();
+      const diff = day === 0 ? -6 : 1 - day; // Ir al lunes
+      const monday = new Date(now);
+      monday.setDate(now.getDate() + diff + (offset * 7));
+
+      const days = [];
+      for (let i = 0; i < 6; i++) { // Lun a Sáb
+        const d = new Date(monday);
+        d.setDate(monday.getDate() + i);
+        days.push(d);
+      }
+      return days;
+    }
+
+    function formatDate(d) {
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+
+    function navigateWeek(delta) {
+      currentWeekOffset += delta;
+      document.getElementById('btn-prev-week').disabled = (currentWeekOffset <= 0);
+      renderCalendar();
+    }
+
+    // ── Render Calendario (5 personas máx por slot) ──
+    function renderCalendar() {
+      const weekDates = getWeekDates(currentWeekOffset);
+      const start = weekDates[0];
+      const end = weekDates[5];
+      document.getElementById('week-display-label').textContent = 
+        `${start.getDate()} ${MONTH_NAMES[start.getMonth()]} – ${end.getDate()} ${MONTH_NAMES[end.getMonth()]}`;
+
+      const grid = document.getElementById('week-calendar-grid');
+      grid.innerHTML = '';
+
+      const todayStr = formatDate(new Date());
+
+      weekDates.forEach((dateObj, colIndex) => {
+        const dateStr = formatDate(dateObj);
+        const isToday = (dateStr === todayStr);
+
+        const col = document.createElement('div');
+        col.className = 'day-column';
+
+        // Encabezado del día
+        col.innerHTML = `
+          <div class="day-header ${isToday ? 'today' : ''}">
+            <div class="day-name">${DAY_NAMES[colIndex]}</div>
+            <div class="day-num">${dateObj.getDate()}</div>
+          </div>
+        `;
+
+        // Slots de 7:00 a 18:00 (termina a las 19:00)
+        Rules.HOURS.forEach(h => {
+          const count = Rules.slotCount(allAppointments, dateStr, h);
+          const isFull = (count >= Rules.MAX_PER_SLOT);
+          const isPast = Rules.isPastSlot(dateStr, h);
+          const myBooking = allAppointments.find(a => a.date === dateStr && a.hour === h && a.userId === currentUser.id && a.status !== 'cancelled');
+
+          const slotBtn = document.createElement('div');
+          slotBtn.className = 'slot-btn';
+
+          const timeText = `${h}:00 ${h < 12 ? 'AM' : 'PM'}`;
+
+          if (isPast) {
+            slotBtn.classList.add('slot-past');
+            slotBtn.innerHTML = `
+              <span class="slot-time">${timeText}</span>
+              <span class="slot-badge" style="background:#222; color:#555;">Pasado</span>
+            `;
+          } else if (myBooking) {
+            slotBtn.classList.add('slot-mine');
+            slotBtn.innerHTML = `
+              <span class="slot-time">${timeText}</span>
+              <span class="slot-badge">✓ Mi Turno</span>
+            `;
+            slotBtn.title = "Haz clic para cancelar tu cita";
+            slotBtn.onclick = () => openCancelModal(myBooking);
+          } else if (isFull) {
+            slotBtn.classList.add('slot-full');
+            slotBtn.innerHTML = `
+              <span class="slot-time">${timeText}</span>
+              <span class="slot-badge">Lleno (5/5)</span>
+            `;
+          } else if (count > 0) {
+            slotBtn.classList.add('slot-partial');
+            const remaining = Rules.MAX_PER_SLOT - count;
+            slotBtn.innerHTML = `
+              <span class="slot-time">${timeText}</span>
+              <span class="slot-badge">${remaining} libre${remaining > 1 ? 's' : ''}</span>
+            `;
+            slotBtn.onclick = () => openBookingModal(dateStr, h, dateObj, remaining);
+          } else {
+            slotBtn.classList.add('slot-free');
+            slotBtn.innerHTML = `
+              <span class="slot-time">${timeText}</span>
+              <span class="slot-badge">5 cupos</span>
+            `;
+            slotBtn.onclick = () => openBookingModal(dateStr, h, dateObj, 5);
+          }
+
+          col.appendChild(slotBtn);
+        });
+
+        grid.appendChild(col);
+      });
+    }
+
+    // ── Barra Lateral del Usuario (Cuota & Citas activas) ──
+    function renderMySidebar() {
+      const todayStr = formatDate(new Date());
+      const currentIsoWeek = Rules.getISOWeek(todayStr);
+
+      const weekCount = Rules.userWeekCount(allAppointments, currentUser.id, currentIsoWeek);
+      document.getElementById('quota-number').textContent = `${weekCount} / ${Rules.MAX_PER_WEEK}`;
+      const pct = Math.min((weekCount / Rules.MAX_PER_WEEK) * 100, 100);
+      document.getElementById('quota-bar-fill').style.width = `${pct}%`;
+
+      // Citas activas futuras
+      const myActive = allAppointments
+        .filter(a => a.userId === currentUser.id && a.status !== 'cancelled' && a.date >= todayStr)
+        .sort((a, b) => a.date.localeCompare(b.date) || a.hour - b.hour);
+
+      document.getElementById('active-apts-count').textContent = myActive.length;
+      const listEl = document.getElementById('my-appointments-list');
+
+      if (myActive.length === 0) {
+        listEl.innerHTML = '<div style="color: var(--text-muted); font-size: 0.85rem;">No tienes citas futuras programadas. Selecciona un horario libre en el calendario.</div>';
+        return;
+      }
+
+      listEl.innerHTML = myActive.map(apt => {
+        const dParts = apt.date.split('-');
+        const dateObj = new Date(dParts[0], dParts[1]-1, dParts[2], 12);
+        const dayName = DAY_NAMES[dateObj.getDay() === 0 ? 0 : dateObj.getDay() - 1];
+        const timeLabel = `${apt.hour}:00 ${apt.hour < 12 ? 'AM' : 'PM'} – ${apt.hour+1}:00`;
+
+        return `
+          <div style="background: var(--bg-main); border: 1px solid var(--border-gold); border-radius: var(--radius); padding: 12px 14px; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <div style="font-weight: 700; color: #fff; font-size: 0.95rem;">${dayName} ${dateObj.getDate()} ${MONTH_NAMES[dateObj.getMonth()]}</div>
+              <div style="color: var(--gold); font-size: 0.82rem; margin-top: 2px;">${timeLabel}</div>
+            </div>
+            <button class="btn btn-danger btn-sm" onclick='openCancelModal(${JSON.stringify(apt)})'>
+              Cancelar
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ── Flujo de Reserva ──
+    function openBookingModal(dateStr, hour, dateObj, remaining) {
+      // Validaciones previas
+      if (Rules.isPastSlot(dateStr, hour)) {
+        return showToast('Esta hora ya pasó o no se puede agendar con menos de una hora de anticipación', 'danger');
+      }
+      if (Rules.userHasAppointmentOnDate(allAppointments, currentUser.id, dateStr)) {
+        return showToast('Ya tienes una cita agendada para este día (máximo 1 diaria)', 'danger');
+      }
+      const isoWeek = Rules.getISOWeek(dateStr);
+      if (Rules.userWeekCount(allAppointments, currentUser.id, isoWeek) >= Rules.MAX_PER_WEEK) {
+        return showToast('Has alcanzado el límite semanal de 4 horas', 'danger');
+      }
+
+      selectedSlot = { date: dateStr, hour, isoWeek };
+
+      const timeLabel = `${hour}:00 ${hour < 12 ? 'AM' : 'PM'} a ${hour+1}:00 ${hour+1 < 12 ? 'AM' : 'PM'}`;
+      document.getElementById('modal-apt-date').textContent = `${dateObj.getDate()} de ${MONTH_NAMES[dateObj.getMonth()]} de ${dateObj.getFullYear()}`;
+      document.getElementById('modal-apt-time').textContent = timeLabel;
+      document.getElementById('modal-apt-capacity').textContent = `${remaining} cupos de 5`;
+
+      document.getElementById('modal-confirm-apt').style.display = 'flex';
+    }
+
+    async function executeBooking() {
+      if (!selectedSlot) return;
+
+      const btn = document.getElementById('btn-submit-booking');
+      btn.disabled = true;
+      btn.textContent = 'Agendando...';
+
+      try {
+        // Doble verificación en tiempo real de cupo
+        const currentApts = await VitalisData.getAppointments();
+        if (Rules.slotFull(currentApts, selectedSlot.date, selectedSlot.hour)) {
+          throw new Error('Lo sentimos, este cupo acaba de completarse (5/5). Elige otro horario.');
+        }
+
+        const aptData = {
+          userId: currentUser.id,
+          userName: currentUser.name || currentUser.email,
+          userEmail: currentUser.email,
+          date: selectedSlot.date,
+          hour: selectedSlot.hour,
+          isoWeek: selectedSlot.isoWeek,
+          status: 'confirmed',
+          createdAt: new Date().toISOString()
+        };
+
+        await VitalisData.addAppointment(aptData);
+        showToast('¡Cita agendada con éxito! Nos vemos en VITALIS', 'gold');
+        closeModal('modal-confirm-apt');
+        await reloadAppointments();
+      } catch (err) {
+        showToast(err.message, 'danger');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Confirmar Reserva';
+      }
+    }
+
+    // ── Flujo de Cancelación con Actualización Inmediata ──
+    function openCancelModal(apt) {
+      aptToCancelId = apt.id;
+      const dParts = apt.date.split('-');
+      const dObj = new Date(dParts[0], dParts[1]-1, dParts[2], 12);
+      
+      document.getElementById('cancel-details-box').innerHTML = `
+        <strong>${dObj.getDate()} ${MONTH_NAMES[dObj.getMonth()]} ${dObj.getFullYear()}</strong> a las 
+        <span style="color: var(--gold); font-weight: 700;">${apt.hour}:00 ${apt.hour < 12 ? 'AM' : 'PM'}</span>
+      `;
+      document.getElementById('modal-cancel-apt').style.display = 'flex';
+    }
+
+    async function executeCancellation() {
+      if (!aptToCancelId) return;
+
+      const btn = document.getElementById('btn-submit-cancel');
+      btn.disabled = true;
+      btn.textContent = 'Cancelando...';
+
+      try {
+        await VitalisData.cancelAppointment(aptToCancelId);
+        showToast('Cita cancelada correctamente. El cupo ha quedado disponible.', 'gold');
+        closeModal('modal-cancel-apt');
+        await reloadAppointments(); // Actualización inmediata de cupos y calendario
+      } catch (err) {
+        showToast(err.message, 'danger');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Liberar Cupo';
+        aptToCancelId = null;
+      }
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).style.display = 'none';
+    }
+
+    async function handleLogout() {
+      await VitalisData.logout();
+      window.location.href = 'index.html';
+    }
+
+    function showToast(msg, type = 'gold') {
+      const box = document.getElementById('toast-box');
+      const t = document.createElement('div');
+      t.className = 'toast';
+      t.innerHTML = `<span>${type === 'danger' ? '⚠️' : '⚡'}</span> <span>${msg}</span>`;
+      box.appendChild(t);
+      setTimeout(() => t.remove(), 3500);
+    }
+
+    initDashboard();
+  </script>
+</body>
+</html>

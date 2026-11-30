@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>VITALIS – Movimiento y Salud Funcional | Agendación Oficial</title>
+  
+  <!-- Tipografía Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="styles.css"/>
+
+  <!-- Firebase App & Services (v8 compat para máxima estabilidad) -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+</head>
+<body>
+
+  <!-- ── Barra de Navegación ── -->
+  <nav class="navbar">
+    <a href="index.html" class="brand-wrapper">
+      <div class="brand-badge">
+        <img src="vitalis-badge.png" alt="V Logo" onerror="this.src='vitalis-logo-full.png'"/>
+      </div>
+      <div class="brand-title">VITALIS</div>
+    </a>
+
+    <ul class="nav-links">
+      <li><a href="#inicio" class="nav-link active">Inicio</a></li>
+      <li><a href="#coach" class="nav-link">El Coach</a></li>
+      <li><a href="#pilares" class="nav-link">Pilares</a></li>
+      <li><a href="#galeria" class="nav-link">Galería</a></li>
+      <li><a href="#noticias" class="nav-link">Avisos</a></li>
+      <li><a href="#contacto" class="nav-link">Contacto</a></li>
+    </ul>
+
+    <div id="nav-auth-actions" style="display: flex; gap: 12px; align-items: center;">
+      <!-- Dinámico según login -->
+    </div>
+  </nav>
+
+  <!-- ── Banner de Avisos Rápidos (Noticias) ── -->
+  <div id="banner-noticias" style="background: rgba(212, 175, 55, 0.08); border-bottom: 1px solid var(--border-gold); padding: 10px 0; font-size: 0.88rem; display: none;">
+    <div class="container" style="display: flex; align-items: center; justify-content: space-between;">
+      <div id="banner-noticia-texto" style="display: flex; align-items: center; gap: 10px;">
+        <span style="color: var(--gold);">📣</span>
+        <span id="banner-text">Cargando avisos...</span>
+      </div>
+      <a href="#noticias" style="font-size: 0.8rem; text-decoration: underline;">Ver todos</a>
+    </div>
+  </div>
+
+  <!-- ── Hero Section ── -->
+  <section class="hero" id="inicio">
+    <div class="container">
+      <div class="hero-grid">
+        <div>
+          <div class="hero-pill">⚡ Centro de Supervisión Privada</div>
+          <h1 class="hero-title">
+            Movimiento Inteligente &<br>
+            <span>Salud Funcional</span>
+          </h1>
+          <p class="hero-desc">
+            Espacio privado diseñado para el entrenamiento supervisado en grupos exclusivos de <strong>máximo 5 personas por hora</strong>. Supervisión 100% personalizada por tu coach.
+          </p>
+          <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+            <button class="btn btn-gold btn-lg" onclick="handleBookClick()">🗓️ Agendar Sesión</button>
+            <a href="#coach" class="btn btn-secondary btn-lg">Conocer al Coach</a>
+          </div>
+
+          <div style="margin-top: 40px; display: flex; gap: 32px; border-top: 1px solid var(--border); padding-top: 24px;">
+            <div>
+              <div style="font-size: 1.8rem; font-weight: 800; color: var(--gold);">5</div>
+              <div style="font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase;">Personas / Hora</div>
+            </div>
+            <div>
+              <div style="font-size: 1.8rem; font-weight: 800; color: #ffffff;">7am–7pm</div>
+              <div style="font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase;">Lunes a Sábado</div>
+            </div>
+            <div>
+              <div style="font-size: 1.8rem; font-weight: 800; color: var(--gold-light);">100%</div>
+              <div style="font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase;">Supervisado</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="hero-banner-card">
+            <img src="vitalis-bg.png" alt="Instalaciones VITALIS"/>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Pilares ── -->
+  <section id="pilares" style="padding: 90px 0; border-bottom: 1px solid var(--border);">
+    <div class="container">
+      <div style="text-align: center; max-width: 650px; margin: 0 auto 50px;">
+        <div class="hero-pill">Nuestra Metodología</div>
+        <h2 style="font-size: 2.2rem; margin-bottom: 14px;">Pilares de <span style="color:var(--gold);">VITALIS</span></h2>
+        <p style="color: var(--text-muted);">Tres fundamentos esenciales para transformar tu fuerza, movilidad y bienestar diario.</p>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px;">
+        <div class="card">
+          <div style="font-size: 2.4rem; margin-bottom: 16px;">🎯</div>
+          <h3 style="font-size: 1.25rem; margin-bottom: 10px; color: #fff;">1. Supervisión en Grupo Reducido</h3>
+          <p style="color: var(--text-muted); font-size: 0.92rem;">
+            Máximo 5 atletas por hora. Recibes la corrección técnica y atención precisa de una clase privada con la energía del entrenamiento guiado.
+          </p>
+        </div>
+        <div class="card">
+          <div style="font-size: 2.4rem; margin-bottom: 16px;">⚡</div>
+          <h3 style="font-size: 1.25rem; margin-bottom: 10px; color: #fff;">2. Movimiento Funcional</h3>
+          <p style="color: var(--text-muted); font-size: 0.92rem;">
+            Ejercicios diseñados para la vida real: estabilidad, potencia, fuerza postural y prevención activa de lesiones articulares y musculares.
+          </p>
+        </div>
+        <div class="card">
+          <div style="font-size: 2.4rem; margin-bottom: 16px;">🌱</div>
+          <h3 style="font-size: 1.25rem; margin-bottom: 10px; color: #fff;">3. Salud y Constancia</h3>
+          <p style="color: var(--text-muted); font-size: 0.92rem;">
+            Hasta 4 sesiones por semana para permitir una recuperación óptima, progresión medible y adherencia duradera en tu rutina.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── El Coach ── -->
+  <section id="coach" style="padding: 90px 0; background: var(--bg-card); border-bottom: 1px solid var(--border);">
+    <div class="container">
+      <div style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 50px; align-items: center;">
+        <div style="border-radius: var(--radius-lg); overflow: hidden; border: 1px solid var(--border-gold);">
+          <img src="vitalis-bg.png" style="width: 100%; height: 380px; object-fit: cover;" alt="Coach VITALIS"/>
+        </div>
+        <div>
+          <div class="hero-pill">Tu Mentor</div>
+          <h2 style="font-size: 2.3rem; margin-bottom: 18px;">Instrucción Directa y Personalizada</h2>
+          <p style="color: var(--text-muted); margin-bottom: 18px; font-size: 0.95rem; line-height: 1.7;">
+            En VITALIS no entrenas solo ni improvisas. Cada visita está planificada con base en tus capacidades individuales. El coach corrige tu postura en tiempo real, ajusta cargas y asegura que cada minuto de tu hora rinda al máximo.
+          </p>
+          <div style="background: var(--bg-main); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 24px;">
+            <div style="font-size: 0.85rem; color: var(--gold); font-weight: 700; text-transform: uppercase;">Horarios Semanales</div>
+            <div style="font-size: 1.1rem; font-weight: 700; color: #ffffff; margin-top: 4px;">Lunes a Sábado · 7:00 AM a 7:00 PM</div>
+            <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 4px;">Cupos limitados a 5 personas por turno.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Galería Oficial ── -->
+  <section id="galeria" style="padding: 90px 0; border-bottom: 1px solid var(--border);">
+    <div class="container">
+      <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 40px; flex-wrap: wrap; gap: 20px;">
+        <div>
+          <div class="hero-pill">Instalaciones</div>
+          <h2 style="font-size: 2.2rem;">Galería del <span style="color:var(--gold);">Centro</span></h2>
+        </div>
+      </div>
+      <div id="galeria-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px;">
+        <!-- Se rellena dinámicamente -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Avisos y Noticias ── -->
+  <section id="noticias" style="padding: 90px 0; background: var(--bg-card); border-bottom: 1px solid var(--border);">
+    <div class="container">
+      <div style="text-align: center; max-width: 600px; margin: 0 auto 50px;">
+        <div class="hero-pill">Información Oficial</div>
+        <h2 style="font-size: 2.2rem;">Avisos y Novedades</h2>
+        <p style="color: var(--text-muted);">Cambios de horario, días festivos y noticias importantes de VITALIS.</p>
+      </div>
+
+      <div id="noticias-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px;">
+        <!-- Se rellena dinámicamente -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Footer ── -->
+  <footer id="contacto" style="padding: 60px 0 30px; background: #080808; text-align: center;">
+    <div class="container">
+      <div style="display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 20px;">
+        <div class="brand-badge"><img src="vitalis-badge.png" alt="V" onerror="this.src='vitalis-logo-full.png'"/></div>
+        <div class="brand-title">VITALIS</div>
+      </div>
+      <p style="color: var(--text-muted); font-size: 0.9rem; max-width: 500px; margin: 0 auto 24px;">
+        Centro de Supervisión Privada en Movimiento & Salud Funcional.<br>
+        Lunes a Sábado · 7:00 AM – 7:00 PM · vitalis-coach.com
+      </p>
+      <div style="font-size: 0.78rem; color: var(--text-dim); border-top: 1px solid var(--border); padding-top: 24px;">
+        &copy; 2026 VITALIS. Todos los derechos reservados.
+      </div>
+    </div>
+  </footer>
+
+  <!-- ── Modal Login / Registro ── -->
+  <div class="modal-overlay" id="modal-auth" style="display: none;">
+    <div class="modal-box">
+      <button class="modal-close" onclick="closeAuthModal()">✕</button>
+      <h3 style="font-size: 1.4rem; margin-bottom: 6px; color: #fff;" id="auth-title">Ingresar a VITALIS</h3>
+      <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 24px;" id="auth-subtitle">Accede a tu agenda privada de entrenamiento</p>
+
+      <form id="auth-form" onsubmit="handleAuthSubmit(event)">
+        <div class="form-group" id="group-name" style="display: none;">
+          <label>Nombre Completo</label>
+          <input type="text" id="auth-name" class="form-input" placeholder="Tu nombre"/>
+        </div>
+        <div class="form-group">
+          <label>Correo Electrónico</label>
+          <input type="email" id="auth-email" class="form-input" placeholder="ejemplo@vitalis.com" required/>
+        </div>
+        <div class="form-group">
+          <label>Contraseña</label>
+          <input type="password" id="auth-password" class="form-input" placeholder="••••••••" required minlength="4"/>
+        </div>
+
+        <button type="submit" class="btn btn-gold btn-block btn-lg" style="margin-top: 10px;" id="auth-btn-submit">
+          Ingresar
+        </button>
+      </form>
+
+      <div style="margin-top: 20px; text-align: center; font-size: 0.85rem; color: var(--text-muted);">
+        <span id="auth-toggle-prompt">¿No tienes cuenta?</span>
+        <a href="javascript:void(0)" onclick="toggleAuthMode()" id="auth-toggle-link" style="margin-left: 6px; font-weight: 600;">Regístrate</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-box" id="toast-box"></div>
+
+  <!-- Scripts -->
+  <script src="data.js"></script>
+  <script src="firebase-config.js"></script>
+  <script>
+    let isRegisterMode = false;
+    let currentUser = null;
+
+    async function initPage() {
+      currentUser = await VitalisData.getCurrentUser();
+      renderNavAuth();
+      loadNews();
+      loadGallery();
+    }
+
+    function renderNavAuth() {
+      const container = document.getElementById('nav-auth-actions');
+      if (currentUser) {
+        container.innerHTML = `
+          <a href="${currentUser.role === 'admin' ? 'admin.html' : 'dashboard.html'}" class="btn btn-gold btn-sm">
+            ${currentUser.role === 'admin' ? '⚙️ Panel Admin' : '🗓️ Mi Agenda'}
+          </a>
+          <button class="btn btn-secondary btn-sm" onclick="handleLogout()">Salir</button>
+        `;
+      } else {
+        container.innerHTML = `
+          <button class="btn btn-secondary btn-sm" onclick="openAuthModal(false)">Iniciar Sesión</button>
+          <button class="btn btn-gold btn-sm" onclick="openAuthModal(true)">Registrarse</button>
+        `;
+      }
+    }
+
+    function handleBookClick() {
+      if (currentUser) {
+        window.location.href = currentUser.role === 'admin' ? 'admin.html' : 'dashboard.html';
+      } else {
+        openAuthModal(false);
+      }
+    }
+
+    function openAuthModal(register = false) {
+      isRegisterMode = register;
+      updateAuthUI();
+      document.getElementById('modal-auth').style.display = 'flex';
+    }
+
+    function closeAuthModal() {
+      document.getElementById('modal-auth').style.display = 'none';
+    }
+
+    function toggleAuthMode() {
+      isRegisterMode = !isRegisterMode;
+      updateAuthUI();
+    }
+
+    function updateAuthUI() {
+      document.getElementById('group-name').style.display = isRegisterMode ? 'block' : 'none';
+      document.getElementById('auth-title').textContent = isRegisterMode ? 'Crear Cuenta VITALIS' : 'Ingresar a VITALIS';
+      document.getElementById('auth-subtitle').textContent = isRegisterMode ? 'Regístrate para agendar visitas supervisadas' : 'Accede a tu agenda privada de entrenamiento';
+      document.getElementById('auth-btn-submit').textContent = isRegisterMode ? 'Crear Cuenta' : 'Ingresar';
+      document.getElementById('auth-toggle-prompt').textContent = isRegisterMode ? '¿Ya tienes cuenta?' : '¿No tienes cuenta?';
+      document.getElementById('auth-toggle-link').textContent = isRegisterMode ? 'Inicia sesión' : 'Regístrate';
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      const email = document.getElementById('auth-email').value.trim();
+      const pass = document.getElementById('auth-password').value;
+      const name = document.getElementById('auth-name').value.trim();
+
+      try {
+        if (isRegisterMode) {
+          if (!name) return showToast('Por favor escribe tu nombre completo', 'danger');
+          currentUser = await VitalisData.register(name, email, pass);
+          showToast('¡Cuenta creada exitosamente!', 'success');
+        } else {
+          currentUser = await VitalisData.login(email, pass);
+          showToast('Bienvenido de nuevo', 'success');
+        }
+        closeAuthModal();
+        renderNavAuth();
+        setTimeout(() => {
+          window.location.href = currentUser.role === 'admin' ? 'admin.html' : 'dashboard.html';
+        }, 600);
+      } catch (err) {
+        showToast(err.message, 'danger');
+      }
+    }
+
+    async function handleLogout() {
+      await VitalisData.logout();
+      currentUser = null;
+      renderNavAuth();
+      showToast('Sesión cerrada', 'info');
+    }
+
+    async function loadNews() {
+      const news = await VitalisData.getNews();
+      const grid = document.getElementById('noticias-grid');
+      const banner = document.getElementById('banner-noticias');
+      
+      if (news && news.length > 0) {
+        const pinned = news.find(n => n.pinned) || news[0];
+        document.getElementById('banner-text').textContent = `${pinned.title}: ${pinned.content.substring(0, 95)}...`;
+        banner.style.display = 'block';
+
+        grid.innerHTML = news.map(n => `
+          <div class="card" style="${n.pinned ? 'border-color: var(--border-gold);' : ''}">
+            <div style="font-size: 0.75rem; color: var(--gold); font-weight: 700; text-transform: uppercase; margin-bottom: 8px;">
+              ${n.pinned ? '📌 AVISO DESTACADO' : 'COMUNICADO'}
+            </div>
+            <h3 style="font-size: 1.15rem; margin-bottom: 10px; color: #fff;">${n.title}</h3>
+            <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.6;">${n.content}</p>
+            <div style="margin-top: 14px; font-size: 0.78rem; color: var(--text-dim);">
+              ${new Date(n.date).toLocaleDateString('es-ES', { weekday:'short', day:'numeric', month:'short' })}
+            </div>
+          </div>
+        `).join('');
+      } else {
+        grid.innerHTML = '<p style="color: var(--text-muted);">No hay avisos recientes.</p>';
+      }
+    }
+
+    async function loadGallery() {
+      const photos = await VitalisData.getGallery();
+      const grid = document.getElementById('galeria-grid');
+      if (photos && photos.length > 0) {
+        grid.innerHTML = photos.map(p => `
+          <div style="border-radius: var(--radius); overflow: hidden; height: 220px; border: 1px solid var(--border);">
+            <img src="${p.url}" alt="${p.caption || 'VITALIS'}" style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'"/>
+          </div>
+        `).join('');
+      } else {
+        grid.innerHTML = `
+          <div style="border-radius: var(--radius); overflow: hidden; height: 220px; border: 1px solid var(--border);">
+            <img src="vitalis-bg.png" style="width: 100%; height: 100%; object-fit: cover;"/>
+          </div>
+        `;
+      }
+    }
+
+    function showToast(msg, type = 'gold') {
+      const box = document.getElementById('toast-box');
+      const t = document.createElement('div');
+      t.className = 'toast';
+      t.innerHTML = `<span>${type === 'danger' ? '⚠️' : '⚡'}</span> <span>${msg}</span>`;
+      box.appendChild(t);
+      setTimeout(() => t.remove(), 3500);
+    }
+
+    initPage();
+  </script>
+</body>
+</html>

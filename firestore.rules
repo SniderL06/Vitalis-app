@@ -1,0 +1,34 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuth() {
+      return request.auth != null;
+    }
+    
+    // Lectura pública de noticias, galería y días cerrados
+    match /news/{document=**} {
+      allow read: if true;
+      allow write: if isAuth();
+    }
+    match /gallery/{document=**} {
+      allow read: if true;
+      allow write: if isAuth();
+    }
+    match /closedDays/{document=**} {
+      allow read: if true;
+      allow write: if isAuth();
+    }
+    
+    // Usuarios y Citas
+    match /users/{userId} {
+      allow read: if isAuth();
+      allow write: if isAuth();
+    }
+    match /appointments/{aptId} {
+      allow read: if isAuth();
+      allow create: if isAuth();
+      allow update: if isAuth();
+      allow delete: if isAuth();
+    }
+  }
+}
