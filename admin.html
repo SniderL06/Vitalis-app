@@ -4,7 +4,10 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Panel de Control del Coach – VITALIS</title>
-  <link rel="icon" href="data:,"/>
+  <link rel="icon" href="icon-192.png"/>
+  <link rel="manifest" href="manifest.json"/>
+  <meta name="theme-color" content="#d4af37"/>
+  <link rel="apple-touch-icon" href="icon-192.png"/>
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -41,9 +44,28 @@
       <li><a href="dashboard.html" class="nav-link">Vista Cliente</a></li>
     </ul>
 
-    <div style="display: flex; gap: 14px; align-items: center;">
+    <div style="display: flex; gap: 10px; align-items: center;">
+      <div class="notif-wrapper">
+        <button type="button" class="notif-bell-btn" onclick="toggleNotifDropdown()" title="Notificaciones en vivo">
+          🔔 <span id="notif-count-badge" class="notif-count-badge">0</span>
+        </button>
+        <div id="notif-dropdown" class="notif-dropdown">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border);">
+            <strong style="color:var(--gold);font-size:0.9rem;">🔔 Notificaciones</strong>
+            <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 8px;font-size:0.72rem;" onclick="markAllNotifsRead()">Marcar leídas</button>
+          </div>
+          <button type="button" id="btn-enable-push" class="btn btn-outline btn-sm btn-block" style="margin-bottom:10px;font-size:0.76rem;" onclick="requestBrowserNotifications()">
+            📲 Activar alertas en este dispositivo
+          </button>
+          <div id="notif-list">
+            <div style="color:var(--text-muted);font-size:0.8rem;text-align:center;padding:12px 0;">
+              Aquí aparecerán las nuevas citas o cancelaciones en tiempo real.
+            </div>
+          </div>
+        </div>
+      </div>
       <span id="admin-user-display" style="font-size: 0.85rem; color: var(--gold);">Coach Admin</span>
-      <button class="btn btn-secondary btn-sm" onclick="handleLogout()">Cerrar Sesión</button>
+      <button class="btn btn-secondary btn-sm" onclick="handleLogout()">Salir</button>
     </div>
   </nav>
 
@@ -86,7 +108,7 @@
       </div>
 
       <!-- Resumen del día seleccionado por servicio -->
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 24px;">
+      <div class="admin-stats-grid">
         <div class="card" style="padding: 16px 20px;">
           <div style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase;">Llegadas Este Día</div>
           <div id="stat-day-total" style="font-size: 1.7rem; font-weight: 800; color: var(--gold); margin-top: 4px;">0</div>
@@ -184,7 +206,7 @@
               Cierra un día completo o un rango de fechas (feriados, viajes, incapacidad).
             </p>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="date-range-grid">
               <div class="form-group">
                 <label>Desde</label>
                 <input type="date" id="block-day-start" class="form-input"/>
@@ -365,6 +387,9 @@
   <script>
     let currentUser = null;
     let allAppointments = [];
+    let knownAppointmentsMap = new Map();
+    let initialLoadDone = false;
+    let adminNotifications = [];
     let allUsers = [];
     let scheduleBlocks = [];
     let scheduleViewMode = 'timeline';
@@ -385,10 +410,20 @@
       document.getElementById('block-hours-date').value = todayStr;
       document.getElementById('block-day-start').value = todayStr;
 
-      await loadAdminData();
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        const pushBtn = document.getElementById('btn-enable-push');
+        if (pushBtn) pushBtn.style.display = 'none';
+      }
 
-      // Actualización en vivo en modo administrador
+      await loadAdminData();
+      allAppointments.forEach(a => knownAppointmentsMap.set(a.id, a.status));
+      initialLoadDone = true;
+
+      // Actualización en vivo en modo administrador + Notificaciones
       VitalisData.onAppointmentsChanged((updated) => {
+        if (initialLoadDone) {
+          detectAppointmentChanges(updated);
+        }
         allAppointments = updated;
         renderAgendaView();
         renderBlockHourChips();
@@ -401,6 +436,110 @@
         renderBlockHourChips();
         renderActiveBlocksList();
       });
+    }
+
+    function detectAppointmentChanges(updated) {
+      updated.forEach(apt => {
+        const prevStatus = knownAppointmentsMap.get(apt.id);
+        const svc = Rules.getServiceInfo(apt.serviceType);
+        if (!prevStatus && apt.status !== 'cancelled') {
+          pushAdminNotif(
+            'Nueva Reserva',
+            `${apt.userName || 'Atleta'} agendó ${svc.icon} ${svc.label} el ${apt.date} a las ${Rules.formatHour(apt.hour)}`,
+            'new'
+          );
+        } else if (prevStatus && prevStatus !== 'cancelled' && apt.status === 'cancelled') {
+          pushAdminNotif(
+            'Cita Cancelada',
+            `${apt.userName || 'Atleta'} canceló su cita del ${apt.date} (${Rules.formatHour(apt.hour)})`,
+            'cancel'
+          );
+        }
+        knownAppointmentsMap.set(apt.id, apt.status);
+      });
+    }
+
+    function pushAdminNotif(title, message, kind) {
+      adminNotifications.unshift({
+        id: Date.now() + Math.random(),
+        title,
+        message,
+        kind,
+        unread: true,
+        time: new Date().toLocaleTimeString('es-CR', { hour: '2-digit', minute: '2-digit' })
+      });
+      if (adminNotifications.length > 25) adminNotifications.pop();
+      renderNotifUI();
+      playNotifChime();
+      showToast(`${title}: ${message}`, kind === 'cancel' ? 'danger' : 'gold');
+
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        try {
+          new Notification(`VITALIS – ${title}`, { body: message });
+        } catch (e) {}
+      }
+    }
+
+    function renderNotifUI() {
+      const unread = adminNotifications.filter(n => n.unread).length;
+      const badge = document.getElementById('notif-count-badge');
+      badge.textContent = unread;
+      badge.style.display = unread > 0 ? 'inline-block' : 'none';
+
+      const list = document.getElementById('notif-list');
+      if (adminNotifications.length === 0) {
+        list.innerHTML = `<div style="color:var(--text-muted);font-size:0.8rem;text-align:center;padding:12px 0;">Sin notificaciones nuevas.</div>`;
+        return;
+      }
+
+      list.innerHTML = adminNotifications.map(n => `
+        <div class="notif-item ${n.unread ? 'unread' : ''}">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <strong style="color:${n.kind === 'cancel' ? 'var(--danger)' : 'var(--gold)'};">${n.kind === 'cancel' ? '⛔' : '⚡'} ${n.title}</strong>
+            <span style="font-size:0.7rem;color:var(--text-dim);">${n.time}</span>
+          </div>
+          <div style="color:#fff;line-height:1.4;">${n.message}</div>
+        </div>
+      `).join('');
+    }
+
+    function toggleNotifDropdown() {
+      const dd = document.getElementById('notif-dropdown');
+      dd.style.display = dd.style.display === 'block' ? 'none' : 'block';
+    }
+
+    function markAllNotifsRead() {
+      adminNotifications.forEach(n => { n.unread = false; });
+      renderNotifUI();
+    }
+
+    async function requestBrowserNotifications() {
+      if (typeof Notification === 'undefined') {
+        return showToast('Tu navegador no soporta alertas del sistema', 'danger');
+      }
+      const perm = await Notification.requestPermission();
+      if (perm === 'granted') {
+        document.getElementById('btn-enable-push').style.display = 'none';
+        showToast('Alertas activadas en este dispositivo', 'gold');
+      } else {
+        showToast('Permiso de notificaciones denegado', 'danger');
+      }
+    }
+
+    function playNotifChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.25);
+      } catch (e) {}
     }
 
     async function loadAdminData() {
@@ -542,7 +681,7 @@
           <div class="${cardClass}">
             <div class="hour-schedule-header">
               <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-                <span style="font-size:1.05rem;font-weight:800;color:var(--gold);min-width:165px;">${Rules.formatHourRange(h)}</span>
+                <span style="font-size:1.05rem;font-weight:800;color:var(--gold);">${Rules.formatHourRange(h)}</span>
                 ${statusBadge}
               </div>
               <div>${actionBtn}</div>

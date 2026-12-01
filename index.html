@@ -4,7 +4,10 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>VITALIS – Movimiento y Salud Funcional | Agendación Oficial</title>
-  <link rel="icon" href="data:,"/>
+  <link rel="icon" href="icon-192.png"/>
+  <link rel="manifest" href="manifest.json"/>
+  <meta name="theme-color" content="#d4af37"/>
+  <link rel="apple-touch-icon" href="icon-192.png"/>
   
   <!-- Tipografía Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -75,8 +78,9 @@
           <p class="hero-desc">
             Espacio privado diseñado para el entrenamiento supervisado en grupos exclusivos de <strong>máximo 5 personas por hora</strong>. Supervisión 100% personalizada por tu coach.
           </p>
-          <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+          <div style="display: flex; gap: 14px; flex-wrap: wrap;">
             <button class="btn btn-gold btn-lg" onclick="handleBookClick()">🗓️ Agendar Sesión</button>
+            <button class="btn btn-outline btn-lg" id="btn-install-app" onclick="installVitalisApp()">📲 Instalar App</button>
             <a href="#coach" class="btn btn-secondary btn-lg">Conocer al Coach</a>
           </div>
 
@@ -101,6 +105,21 @@
             <img src="vitalis-bg.png" alt="Instalaciones VITALIS"/>
           </div>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Avisos y Noticias (Arriba para visibilidad inmediata) ── -->
+  <section id="noticias" style="padding: 64px 0; background: var(--bg-card); border-bottom: 1px solid var(--border);">
+    <div class="container">
+      <div style="text-align: center; max-width: 600px; margin: 0 auto 36px;">
+        <div class="hero-pill">Información Oficial</div>
+        <h2 style="font-size: 2rem;">Avisos y Novedades</h2>
+        <p style="color: var(--text-muted);">Cambios de horario, días cerrados y noticias importantes de VITALIS.</p>
+      </div>
+
+      <div id="noticias-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px;">
+        <!-- Se rellena dinámicamente -->
       </div>
     </div>
   </section>
@@ -173,21 +192,6 @@
         </div>
       </div>
       <div id="galeria-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px;">
-        <!-- Se rellena dinámicamente -->
-      </div>
-    </div>
-  </section>
-
-  <!-- ── Avisos y Noticias ── -->
-  <section id="noticias" style="padding: 90px 0; background: var(--bg-card); border-bottom: 1px solid var(--border);">
-    <div class="container">
-      <div style="text-align: center; max-width: 600px; margin: 0 auto 50px;">
-        <div class="hero-pill">Información Oficial</div>
-        <h2 style="font-size: 2.2rem;">Avisos y Novedades</h2>
-        <p style="color: var(--text-muted);">Cambios de horario, días festivos y noticias importantes de VITALIS.</p>
-      </div>
-
-      <div id="noticias-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px;">
         <!-- Se rellena dinámicamente -->
       </div>
     </div>
@@ -416,6 +420,43 @@
       t.innerHTML = `<span>${type === 'danger' ? '⚠️' : '⚡'}</span> <span>${msg}</span>`;
       box.appendChild(t);
       setTimeout(() => t.remove(), 3500);
+    }
+
+    // ── PWA: Instalación en PC y Android ──
+    let deferredInstallPrompt = null;
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const btn = document.getElementById('btn-install-app');
+      if (btn) btn.style.display = 'inline-flex';
+    });
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      const btn = document.getElementById('btn-install-app');
+      if (btn) btn.style.display = 'none';
+      showToast('¡VITALIS instalada! Ya tienes el acceso directo en tu dispositivo', 'gold');
+    });
+
+    async function installVitalisApp() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const { outcome } = await deferredInstallPrompt.userChoice;
+        if (outcome === 'accepted') {
+          deferredInstallPrompt = null;
+        }
+        return;
+      }
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+      if (isIOS) {
+        showToast('En iPhone/iPad: toca el botón Compartir (⬆️) y elige "Agregar a inicio"', 'gold');
+      } else if (window.matchMedia('(display-mode: standalone)').matches) {
+        showToast('¡Ya estás usando la app instalada de VITALIS!', 'gold');
+      } else {
+        showToast('En Chrome/Edge: haz clic en el ícono de Instalar (⊕) en la barra de direcciones o menú (⋮) → "Instalar aplicación"', 'gold');
+      }
     }
 
     initPage();
