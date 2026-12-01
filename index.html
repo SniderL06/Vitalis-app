@@ -23,7 +23,15 @@
   <nav class="navbar">
     <a href="index.html" class="brand-wrapper">
       <div class="brand-badge">
-        <img src="vitalis-badge.png" alt="V Logo" onerror="this.src='vitalis-logo-full.png'"/>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M4 4L12 20L20 4H15.5L12 12.5L8.5 4H4Z" fill="url(#gold-grad)"/>
+          <defs>
+            <linearGradient id="gold-grad" x1="4" y1="4" x2="20" y2="20" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#f3cf65"/>
+              <stop offset="1" stop-color="#aa8524"/>
+            </linearGradient>
+          </defs>
+        </svg>
       </div>
       <div class="brand-title">VITALIS</div>
     </a>
@@ -96,35 +104,35 @@
     </div>
   </section>
 
-  <!-- ── Pilares ── -->
+  <!-- ── Pilares / Opciones de Cita ── -->
   <section id="pilares" style="padding: 90px 0; border-bottom: 1px solid var(--border);">
     <div class="container">
       <div style="text-align: center; max-width: 650px; margin: 0 auto 50px;">
-        <div class="hero-pill">Nuestra Metodología</div>
-        <h2 style="font-size: 2.2rem; margin-bottom: 14px;">Pilares de <span style="color:var(--gold);">VITALIS</span></h2>
-        <p style="color: var(--text-muted);">Tres fundamentos esenciales para transformar tu fuerza, movilidad y bienestar diario.</p>
+        <div class="hero-pill">Nuestros Servicios</div>
+        <h2 style="font-size: 2.2rem; margin-bottom: 14px;">Opciones en <span style="color:var(--gold);">VITALIS</span></h2>
+        <p style="color: var(--text-muted);">Al agendar tu cita puedes elegir exactamente el servicio que necesitas para tu sesión.</p>
       </div>
 
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px;">
         <div class="card">
-          <div style="font-size: 2.4rem; margin-bottom: 16px;">🎯</div>
-          <h3 style="font-size: 1.25rem; margin-bottom: 10px; color: #fff;">1. Supervisión en Grupo Reducido</h3>
+          <div style="font-size: 2.4rem; margin-bottom: 16px;">📋</div>
+          <h3 style="font-size: 1.25rem; margin-bottom: 10px; color: #fff;">1. Evaluación Física</h3>
           <p style="color: var(--text-muted); font-size: 0.92rem;">
-            Máximo 5 atletas por hora. Recibes la corrección técnica y atención precisa de una clase privada con la energía del entrenamiento guiado.
+            Valoración detallada de tu postura, movilidad articular, fuerza base y metas personales para diseñar tu plan ideal.
           </p>
         </div>
         <div class="card">
-          <div style="font-size: 2.4rem; margin-bottom: 16px;">⚡</div>
-          <h3 style="font-size: 1.25rem; margin-bottom: 10px; color: #fff;">2. Movimiento Funcional</h3>
+          <div style="font-size: 2.4rem; margin-bottom: 16px;">💆</div>
+          <h3 style="font-size: 1.25rem; margin-bottom: 10px; color: #fff;">2. Masaje Corporal</h3>
           <p style="color: var(--text-muted); font-size: 0.92rem;">
-            Ejercicios diseñados para la vida real: estabilidad, potencia, fuerza postural y prevención activa de lesiones articulares y musculares.
+            Sesión enfocada en descarga muscular, alivio de tensiones y recuperación física integral tras cargas de trabajo o entrenamiento.
           </p>
         </div>
         <div class="card">
-          <div style="font-size: 2.4rem; margin-bottom: 16px;">🌱</div>
-          <h3 style="font-size: 1.25rem; margin-bottom: 10px; color: #fff;">3. Salud y Constancia</h3>
+          <div style="font-size: 2.4rem; margin-bottom: 16px;">🏋️</div>
+          <h3 style="font-size: 1.25rem; margin-bottom: 10px; color: #fff;">3. Entrenamiento Físico</h3>
           <p style="color: var(--text-muted); font-size: 0.92rem;">
-            Hasta 4 sesiones por semana para permitir una recuperación óptima, progresión medible y adherencia duradera en tu rutina.
+            Entrenamiento funcional supervisado en grupos reducidos (máx. 5 personas por hora) con corrección técnica directa del coach.
           </p>
         </div>
       </div>
@@ -188,7 +196,17 @@
   <footer id="contacto" style="padding: 60px 0 30px; background: #080808; text-align: center;">
     <div class="container">
       <div style="display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 20px;">
-        <div class="brand-badge"><img src="vitalis-badge.png" alt="V" onerror="this.src='vitalis-logo-full.png'"/></div>
+        <div class="brand-badge">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M4 4L12 20L20 4H15.5L12 12.5L8.5 4H4Z" fill="url(#gold-grad-f)"/>
+            <defs>
+              <linearGradient id="gold-grad-f" x1="4" y1="4" x2="20" y2="20" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#f3cf65"/>
+                <stop offset="1" stop-color="#aa8524"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
         <div class="brand-title">VITALIS</div>
       </div>
       <p style="color: var(--text-muted); font-size: 0.9rem; max-width: 500px; margin: 0 auto 24px;">
@@ -338,21 +356,35 @@
       
       if (news && news.length > 0) {
         const pinned = news.find(n => n.pinned) || news[0];
-        document.getElementById('banner-text').textContent = `${pinned.title}: ${pinned.content.substring(0, 95)}...`;
+        const previewText = pinned.content.length > 95 ? pinned.content.substring(0, 95) + '...' : pinned.content;
+        document.getElementById('banner-text').textContent = `${pinned.title}: ${previewText}`;
+        if (pinned.type === 'closed') {
+          banner.style.background = 'rgba(230, 80, 80, 0.12)';
+          banner.style.borderBottomColor = 'rgba(230, 80, 80, 0.45)';
+        }
         banner.style.display = 'block';
 
-        grid.innerHTML = news.map(n => `
-          <div class="card" style="${n.pinned ? 'border-color: var(--border-gold);' : ''}">
-            <div style="font-size: 0.75rem; color: var(--gold); font-weight: 700; text-transform: uppercase; margin-bottom: 8px;">
-              ${n.pinned ? '📌 AVISO DESTACADO' : 'COMUNICADO'}
+        grid.innerHTML = news.map(n => {
+          const isClosed = n.type === 'closed';
+          const borderStyle = isClosed
+            ? 'border-color: rgba(230, 80, 80, 0.5);'
+            : (n.pinned ? 'border-color: var(--border-gold);' : '');
+          const labelColor = isClosed ? 'var(--danger)' : 'var(--gold)';
+          const labelText = isClosed ? '⛔ CAMBIO DE HORARIO / CIERRE' : (n.pinned ? '📌 AVISO DESTACADO' : 'COMUNICADO');
+
+          return `
+            <div class="card" style="${borderStyle}">
+              <div style="font-size: 0.75rem; color: ${labelColor}; font-weight: 700; text-transform: uppercase; margin-bottom: 8px;">
+                ${labelText}
+              </div>
+              <h3 style="font-size: 1.15rem; margin-bottom: 10px; color: #fff;">${n.title}</h3>
+              <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.6;">${n.content}</p>
+              <div style="margin-top: 14px; font-size: 0.78rem; color: var(--text-dim);">
+                ${new Date(n.date).toLocaleDateString('es-CR', { weekday:'short', day:'numeric', month:'short', year:'numeric' })}
+              </div>
             </div>
-            <h3 style="font-size: 1.15rem; margin-bottom: 10px; color: #fff;">${n.title}</h3>
-            <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.6;">${n.content}</p>
-            <div style="margin-top: 14px; font-size: 0.78rem; color: var(--text-dim);">
-              ${new Date(n.date).toLocaleDateString('es-ES', { weekday:'short', day:'numeric', month:'short' })}
-            </div>
-          </div>
-        `).join('');
+          `;
+        }).join('');
       } else {
         grid.innerHTML = '<p style="color: var(--text-muted);">No hay avisos recientes.</p>';
       }

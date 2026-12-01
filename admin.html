@@ -21,7 +21,17 @@
   <!-- ── Barra de Navegación Admin ── -->
   <nav class="navbar">
     <a href="index.html" class="brand-wrapper">
-      <div class="brand-badge"><img src="vitalis-badge.png" alt="V" onerror="this.src='vitalis-logo-full.png'"/></div>
+      <div class="brand-badge">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M4 4L12 20L20 4H15.5L12 12.5L8.5 4H4Z" fill="url(#gold-grad-adm)"/>
+          <defs>
+            <linearGradient id="gold-grad-adm" x1="4" y1="4" x2="20" y2="20" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#f3cf65"/>
+              <stop offset="1" stop-color="#aa8524"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
       <div class="brand-title">VITALIS <span style="font-size: 0.8rem; background: var(--gold); color: #000; padding: 2px 8px; border-radius: 4px; vertical-align: middle; margin-left: 6px;">COACH</span></div>
     </a>
 
@@ -40,73 +50,190 @@
     
     <!-- ── Pestañas de Gestión ── -->
     <div style="display: flex; gap: 10px; margin-bottom: 30px; border-bottom: 1px solid var(--border); padding-bottom: 14px; flex-wrap: wrap;">
-      <button class="btn btn-gold btn-sm tab-btn active" onclick="switchTab('citas')">🗓️ Control de Citas (5/hora)</button>
-      <button class="btn btn-secondary btn-sm tab-btn" onclick="switchTab('noticias')">📢 Avisos y Cierres</button>
-      <button class="btn btn-secondary btn-sm tab-btn" onclick="switchTab('galeria')">📸 Galería de Fotos</button>
-      <button class="btn btn-secondary btn-sm tab-btn" onclick="switchTab('usuarios')">👥 Atletas Registrados</button>
+      <button class="btn btn-gold btn-sm tab-btn active" data-tab="citas" onclick="switchTab('citas', this)">🗓️ Agenda y Llegadas</button>
+      <button class="btn btn-secondary btn-sm tab-btn" data-tab="bloqueos" onclick="switchTab('bloqueos', this)">🚫 Deshabilitar Horas / Días</button>
+      <button class="btn btn-secondary btn-sm tab-btn" data-tab="noticias" onclick="switchTab('noticias', this)">📢 Avisos y Noticias</button>
+      <button class="btn btn-secondary btn-sm tab-btn" data-tab="galeria" onclick="switchTab('galeria', this)">📸 Galería de Fotos</button>
+      <button class="btn btn-secondary btn-sm tab-btn" data-tab="usuarios" onclick="switchTab('usuarios', this)">👥 Atletas Registrados</button>
     </div>
 
-    <!-- ── SECCIÓN 1: CONTROL DE CITAS ── -->
+    <!-- ── SECCIÓN 1: AGENDA POR HORA (QUIÉN LLEGA Y A QUÉ HORA) ── -->
     <div id="tab-citas" class="tab-pane">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 14px;">
         <div>
-          <h2 style="font-size: 1.6rem; color: #fff;">Supervisión de Citas</h2>
+          <h2 style="font-size: 1.6rem; color: #fff;">Agenda del Día — Quién Llega y a Qué Hora</h2>
           <div style="font-size: 0.85rem; color: var(--text-muted);">
-            Consulta quiénes asistirán en cada hora (capacidad máxima de 5 personas).
+            Visualiza en tiempo real cada hora (máx. 5 atletas/hora) y qué servicio reservó cada persona.
           </div>
         </div>
 
-        <div style="display: flex; gap: 10px; align-items: center;">
-          <input type="date" id="filter-date" class="form-input" style="padding: 8px 12px; width: auto;" onchange="renderAppointmentsList()"/>
-          <button class="btn btn-secondary btn-sm" onclick="resetDateFilter()">Hoy</button>
+        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+          <button class="btn btn-secondary btn-sm" onclick="shiftSelectedDate(-1)">←</button>
+          <input type="date" id="filter-date" class="form-input" style="padding: 8px 12px; width: auto;" onchange="onFilterDateChanged()"/>
+          <button class="btn btn-secondary btn-sm" onclick="shiftSelectedDate(1)">→</button>
+          <button class="btn btn-gold btn-sm" onclick="resetDateFilter()">Hoy</button>
         </div>
       </div>
 
-      <!-- Resumen rápido de hoy -->
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 28px;">
+      <!-- Aviso si el día está cerrado -->
+      <div id="selected-day-closed-banner" style="display: none; background: var(--danger-bg); border: 1px solid rgba(230,80,80,0.45); border-radius: var(--radius); padding: 14px 20px; margin-bottom: 20px; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+        <div>
+          <strong style="color: var(--danger);">⛔ ESTE DÍA ESTÁ DESHABILITADO</strong>
+          <div id="selected-day-closed-reason" style="font-size: 0.85rem; color: #fff; margin-top: 2px;"></div>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="enableSelectedDay()">✅ Habilitar Día</button>
+      </div>
+
+      <!-- Resumen del día seleccionado por servicio -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 24px;">
         <div class="card" style="padding: 16px 20px;">
-          <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Total Citas Activas</div>
-          <div id="stat-total-apts" style="font-size: 1.8rem; font-weight: 800; color: var(--gold); margin-top: 4px;">0</div>
+          <div style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase;">Llegadas Este Día</div>
+          <div id="stat-day-total" style="font-size: 1.7rem; font-weight: 800; color: var(--gold); margin-top: 4px;">0</div>
         </div>
         <div class="card" style="padding: 16px 20px;">
-          <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Citas para Hoy</div>
-          <div id="stat-today-apts" style="font-size: 1.8rem; font-weight: 800; color: #fff; margin-top: 4px;">0</div>
+          <div style="font-size: 0.72rem; color: #4a90e2; text-transform: uppercase;">📋 Evaluación Física</div>
+          <div id="stat-day-eval" style="font-size: 1.7rem; font-weight: 800; color: #fff; margin-top: 4px;">0</div>
         </div>
         <div class="card" style="padding: 16px 20px;">
-          <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Capacidad por Turno</div>
-          <div style="font-size: 1.8rem; font-weight: 800; color: var(--success); margin-top: 4px;">5 Atletas</div>
+          <div style="font-size: 0.72rem; color: #b794f4; text-transform: uppercase;">💆 Masaje Corporal</div>
+          <div id="stat-day-masaje" style="font-size: 1.7rem; font-weight: 800; color: #fff; margin-top: 4px;">0</div>
+        </div>
+        <div class="card" style="padding: 16px 20px;">
+          <div style="font-size: 0.72rem; color: var(--gold-light); text-transform: uppercase;">🏋️ Entrenamiento</div>
+          <div id="stat-day-entreno" style="font-size: 1.7rem; font-weight: 800; color: #fff; margin-top: 4px;">0</div>
         </div>
       </div>
 
-      <!-- Tabla de Citas -->
-      <div class="card" style="padding: 0; overflow-x: auto;">
+      <!-- Toggle rápido de vista: Cronograma por hora vs Próximas citas -->
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+        <div style="display: flex; gap: 8px;">
+          <button class="btn btn-gold btn-sm" id="btn-view-timeline" onclick="setScheduleView('timeline')">🕒 Vista por Hora (7am–7pm)</button>
+          <button class="btn btn-secondary btn-sm" id="btn-view-upcoming" onclick="setScheduleView('upcoming')">📋 Todas las Próximas Citas</button>
+        </div>
+        <button class="btn btn-danger btn-sm" id="btn-quick-close-day" onclick="openQuickDisableModal('day')">🚫 Deshabilitar Todo Este Día</button>
+      </div>
+
+      <!-- Vista 1: Cronograma Hora por Hora -->
+      <div id="admin-hourly-timeline" style="display: flex; flex-direction: column; gap: 12px;">
+        <!-- Generado dinámicamente para las 12 horas del día -->
+      </div>
+
+      <!-- Vista 2: Tabla General de Próximas Citas -->
+      <div id="admin-upcoming-table-wrap" class="card" style="padding: 0; overflow-x: auto; display: none;">
         <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
           <thead>
             <tr style="border-bottom: 1px solid var(--border); background: var(--bg-card-alt); color: var(--gold);">
-              <th style="padding: 14px 20px;">Atleta</th>
               <th style="padding: 14px 20px;">Fecha</th>
-              <th style="padding: 14px 20px;">Horario</th>
-              <th style="padding: 14px 20px;">Ocupación Slot</th>
-              <th style="padding: 14px 20px;">Estado</th>
+              <th style="padding: 14px 20px;">Hora</th>
+              <th style="padding: 14px 20px;">Atleta</th>
+              <th style="padding: 14px 20px;">Tipo de Cita</th>
+              <th style="padding: 14px 20px;">Cupo</th>
               <th style="padding: 14px 20px; text-align: right;">Acciones</th>
             </tr>
           </thead>
-          <tbody id="admin-appointments-tbody">
-            <tr><td colspan="6" style="padding: 30px; text-align: center; color: var(--text-muted);">Cargando citas...</td></tr>
-          </tbody>
+          <tbody id="admin-upcoming-tbody"></tbody>
         </table>
       </div>
     </div>
 
-    <!-- ── SECCIÓN 2: AVISOS Y CIERRES ── -->
+    <!-- ── SECCIÓN 2: DESHABILITAR HORAS O DÍAS COMPLETOS ── -->
+    <div id="tab-bloqueos" class="tab-pane" style="display: none;">
+      <div class="admin-two-col">
+        <!-- Columna izquierda: Formularios de bloqueo -->
+        <div style="display: flex; flex-direction: column; gap: 24px;">
+          
+          <!-- Bloquear una o varias horas -->
+          <div class="card">
+            <h3 style="font-size: 1.2rem; color: #fff; margin-bottom: 6px;">🕒 Deshabilitar Una o Varias Horas</h3>
+            <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 16px;">
+              Selecciona el día y marca las horas que no podrás atender.
+            </p>
+
+            <div class="form-group">
+              <label>Fecha</label>
+              <input type="date" id="block-hours-date" class="form-input" onchange="renderBlockHourChips()"/>
+            </div>
+
+            <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="selectHourPreset('morning')">Mañana (7–12)</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="selectHourPreset('afternoon')">Tarde (1–6)</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="selectHourPreset('all')">Todas</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="selectHourPreset('none')">Limpiar</button>
+            </div>
+
+            <div class="hour-chips-grid" id="block-hour-chips"></div>
+
+            <div class="form-group" style="margin-top: 12px;">
+              <label>Motivo (visible para clientes y en noticias)</label>
+              <input type="text" id="block-hours-reason" class="form-input" placeholder="Ej: Diligencia personal / Mantenimiento"/>
+            </div>
+
+            <div class="form-group" style="display: flex; align-items: center; gap: 10px;">
+              <input type="checkbox" id="block-hours-publish-news" checked style="width: 18px; height: 18px; accent-color: var(--gold);"/>
+              <label for="block-hours-publish-news" style="margin-bottom: 0; cursor: pointer; text-transform: none;">📢 Publicar aviso automático en Noticias de la página</label>
+            </div>
+
+            <button type="button" class="btn btn-danger btn-block" onclick="submitBlockHours()">🚫 Deshabilitar Horas Seleccionadas</button>
+          </div>
+
+          <!-- Bloquear uno o varios días -->
+          <div class="card">
+            <h3 style="font-size: 1.2rem; color: #fff; margin-bottom: 6px;">📅 Deshabilitar Uno o Varios Días</h3>
+            <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 16px;">
+              Cierra un día completo o un rango de fechas (feriados, viajes, incapacidad).
+            </p>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+              <div class="form-group">
+                <label>Desde</label>
+                <input type="date" id="block-day-start" class="form-input"/>
+              </div>
+              <div class="form-group">
+                <label>Hasta (opcional)</label>
+                <input type="date" id="block-day-end" class="form-input"/>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Motivo del cierre</label>
+              <input type="text" id="block-day-reason" class="form-input" placeholder="Ej: Feriado nacional / Capacitación del coach"/>
+            </div>
+
+            <div class="form-group" style="display: flex; align-items: center; gap: 10px;">
+              <input type="checkbox" id="block-day-publish-news" checked style="width: 18px; height: 18px; accent-color: var(--gold);"/>
+              <label for="block-day-publish-news" style="margin-bottom: 0; cursor: pointer; text-transform: none;">📢 Publicar aviso automático en Noticias de la página</label>
+            </div>
+
+            <button type="button" class="btn btn-danger btn-block" onclick="submitBlockDays()">⛔ Deshabilitar Días</button>
+          </div>
+
+        </div>
+
+        <!-- Columna derecha: Lista de bloqueos activos -->
+        <div>
+          <div class="card">
+            <h3 style="font-size: 1.25rem; color: #fff; margin-bottom: 6px;">Bloqueos Activos</h3>
+            <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 18px;">
+              Días y horas actualmente cerrados. Puedes volver a habilitarlos en cualquier momento.
+            </p>
+            <div id="active-blocks-list" style="display: flex; flex-direction: column; gap: 12px;">
+              <!-- Lista generada dinámicamente -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SECCIÓN 3: AVISOS Y CIERRES ── -->
     <div id="tab-noticias" class="tab-pane" style="display: none;">
-      <div style="display: grid; grid-template-columns: 360px 1fr; gap: 30px; align-items: start;">
+      <div class="admin-two-col">
         
         <!-- Formulario nuevo aviso -->
         <div class="card">
-          <h3 style="font-size: 1.25rem; color: #fff; margin-bottom: 16px;">Publicar Noticia o Cierre</h3>
+          <h3 style="font-size: 1.25rem; color: #fff; margin-bottom: 16px;" id="news-form-heading">Publicar Noticia o Cierre</h3>
           
           <form onsubmit="handleSaveNews(event)">
+            <input type="hidden" id="news-edit-id" value=""/>
             <div class="form-group">
               <label>Título del Aviso</label>
               <input type="text" id="news-title-input" class="form-input" placeholder="Ej: Cerrado por Mantenimiento" required/>
@@ -116,14 +243,14 @@
               <label>Tipo de Noticia</label>
               <select id="news-type-input" class="form-input" style="background:#1c1c1c;">
                 <option value="announcement">📣 Anuncio General</option>
-                <option value="closed">⛔ Día Cerrado / No Laboral</option>
+                <option value="closed">⛔ Día Cerrado / Cambio de Horario</option>
                 <option value="info">ℹ️ Información de Horarios</option>
               </select>
             </div>
 
             <div class="form-group">
               <label>Mensaje Detallado</label>
-              <textarea id="news-content-input" class="form-input" rows="4" placeholder="Explica los detalles a tus atletas..." required></textarea>
+              <textarea id="news-content-input" class="form-input" rows="4" placeholder="Explica el motivo o los detalles a tus atletas..." required></textarea>
             </div>
 
             <div class="form-group" style="display: flex; align-items: center; gap: 10px;">
@@ -131,13 +258,16 @@
               <label for="news-pinned-input" style="margin-bottom: 0; cursor: pointer; text-transform: none;">Fijar como aviso destacado en portada</label>
             </div>
 
-            <button type="submit" class="btn btn-gold btn-block" style="margin-top: 14px;">Publicar Aviso</button>
+            <div style="display: flex; gap: 10px; margin-top: 14px;">
+              <button type="button" class="btn btn-secondary btn-block" id="btn-cancel-edit-news" style="display:none;" onclick="resetNewsForm()">Cancelar</button>
+              <button type="submit" class="btn btn-gold btn-block" id="btn-submit-news">Publicar Aviso</button>
+            </div>
           </form>
         </div>
 
         <!-- Lista de noticias publicadas -->
         <div>
-          <h3 style="font-size: 1.25rem; color: #fff; margin-bottom: 16px;">Avisos Activos</h3>
+          <h3 style="font-size: 1.25rem; color: #fff; margin-bottom: 16px;">Avisos Publicados</h3>
           <div id="admin-news-list" style="display: flex; flex-direction: column; gap: 14px;">
             <!-- Se rellena con JS -->
           </div>
@@ -146,7 +276,7 @@
       </div>
     </div>
 
-    <!-- ── SECCIÓN 3: GALERÍA DE FOTOS ── -->
+    <!-- ── SECCIÓN 4: GALERÍA DE FOTOS ── -->
     <div id="tab-galeria" class="tab-pane" style="display: none;">
       <div class="card" style="margin-bottom: 24px;">
         <h3 style="font-size: 1.25rem; color: #fff; margin-bottom: 8px;">Subir Nueva Foto</h3>
@@ -157,13 +287,13 @@
         <div style="display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end;">
           <div style="flex: 1; min-width: 240px;">
             <label style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">URL de la Imagen o Archivo local</label>
-            <input type="text" id="photo-url-input" class="form-input" placeholder="https://ejemplo.com/foto.jpg o vitalis-bg.png"/>
+            <input type="text" id="photo-url-input" class="form-input" placeholder="https://ejemplo.com/foto.jpg"/>
           </div>
           <div style="flex: 1; min-width: 240px;">
             <label style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">Pie de Foto / Título</label>
             <input type="text" id="photo-caption-input" class="form-input" placeholder="Zona de Entrenamiento Funcional"/>
           </div>
-          <div>
+          <div style="display: flex; gap: 8px;">
             <label class="btn btn-secondary btn-sm" style="margin-bottom: 0; cursor: pointer;">
               Subir desde PC
               <input type="file" id="file-photo-input" accept="image/*" style="display: none;" onchange="handleLocalPhoto(event)"/>
@@ -179,7 +309,7 @@
       </div>
     </div>
 
-    <!-- ── SECCIÓN 4: ATLETAS / USUARIOS ── -->
+    <!-- ── SECCIÓN 5: ATLETAS / USUARIOS ── -->
     <div id="tab-usuarios" class="tab-pane" style="display: none;">
       <div class="card" style="padding: 0; overflow-x: auto;">
         <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
@@ -188,7 +318,7 @@
               <th style="padding: 14px 20px;">Nombre</th>
               <th style="padding: 14px 20px;">Correo Electrónico</th>
               <th style="padding: 14px 20px;">Rol</th>
-              <th style="padding: 14px 20px;">Citas Agendadas</th>
+              <th style="padding: 14px 20px;">Citas Activas</th>
               <th style="padding: 14px 20px;">Fecha Registro</th>
             </tr>
           </thead>
@@ -201,6 +331,31 @@
 
   </div>
 
+  <!-- ── Modal Rápido: Deshabilitar Hora o Día desde la Agenda ── -->
+  <div class="modal-overlay" id="modal-quick-disable" style="display: none;">
+    <div class="modal-box">
+      <button class="modal-close" onclick="closeQuickDisableModal()">✕</button>
+      <div style="font-size: 0.8rem; color: var(--danger); font-weight: 700; text-transform: uppercase;">Gestión de Horario</div>
+      <h3 id="quick-disable-title" style="font-size: 1.3rem; margin: 6px 0 12px; color: #fff;">Deshabilitar Horario</h3>
+      <p id="quick-disable-warning" style="font-size: 0.85rem; color: var(--warning); margin-bottom: 16px; display: none;"></p>
+
+      <div class="form-group">
+        <label>Motivo (ej: Cita médica, mantenimiento, evento)</label>
+        <input type="text" id="quick-disable-reason" class="form-input" placeholder="Escribe el motivo del cambio..."/>
+      </div>
+
+      <div class="form-group" style="display: flex; align-items: center; gap: 10px;">
+        <input type="checkbox" id="quick-disable-news" checked style="width: 18px; height: 18px; accent-color: var(--gold);"/>
+        <label for="quick-disable-news" style="margin-bottom: 0; cursor: pointer; text-transform: none;">📢 Publicar el motivo automáticamente en Noticias</label>
+      </div>
+
+      <div style="display: flex; gap: 12px; margin-top: 18px;">
+        <button class="btn btn-secondary btn-block" onclick="closeQuickDisableModal()">Cancelar</button>
+        <button class="btn btn-danger btn-block" onclick="confirmQuickDisable()">Deshabilitar Ahora</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast-box" id="toast-box"></div>
 
   <!-- Scripts -->
@@ -210,6 +365,10 @@
     let currentUser = null;
     let allAppointments = [];
     let allUsers = [];
+    let scheduleBlocks = [];
+    let scheduleViewMode = 'timeline';
+    let selectedHoursToBlock = new Set();
+    let quickDisableTarget = null;
 
     async function initAdmin() {
       currentUser = await VitalisData.getCurrentUser();
@@ -220,20 +379,48 @@
 
       document.getElementById('admin-user-display').textContent = `Coach: ${currentUser.name || currentUser.email}`;
 
-      resetDateFilter();
+      const todayStr = Rules.formatLocalDate(new Date());
+      document.getElementById('filter-date').value = todayStr;
+      document.getElementById('block-hours-date').value = todayStr;
+      document.getElementById('block-day-start').value = todayStr;
+
       await loadAdminData();
+
+      // Actualización en vivo en modo administrador
+      VitalisData.onAppointmentsChanged((updated) => {
+        allAppointments = updated;
+        renderAgendaView();
+        renderBlockHourChips();
+        renderUsersList();
+      });
+
+      VitalisData.onScheduleBlocksChanged((updatedBlocks) => {
+        scheduleBlocks = updatedBlocks;
+        renderAgendaView();
+        renderBlockHourChips();
+        renderActiveBlocksList();
+      });
     }
 
     async function loadAdminData() {
-      allAppointments = await VitalisData.getAppointments();
-      allUsers = await VitalisData.getUsers();
-      renderAppointmentsList();
+      const [apts, users, blocks] = await Promise.all([
+        VitalisData.getAppointments(),
+        VitalisData.getUsers(),
+        VitalisData.getScheduleBlocks()
+      ]);
+      allAppointments = apts;
+      allUsers = users;
+      scheduleBlocks = blocks;
+
+      renderAgendaView();
+      renderBlockHourChips();
+      renderActiveBlocksList();
       renderNewsList();
       renderGallery();
       renderUsersList();
     }
 
-    function switchTab(tabName) {
+    function switchTab(tabName, btnEl) {
       document.querySelectorAll('.tab-pane').forEach(el => el.style.display = 'none');
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.classList.remove('btn-gold', 'active');
@@ -241,64 +428,161 @@
       });
 
       document.getElementById(`tab-${tabName}`).style.display = 'block';
-      event.target.classList.remove('btn-secondary');
-      event.target.classList.add('btn-gold', 'active');
-    }
-
-    // ── Citas ──
-    function resetDateFilter() {
-      const now = new Date();
-      const todayStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
-      document.getElementById('filter-date').value = todayStr;
-      renderAppointmentsList();
-    }
-
-    function renderAppointmentsList() {
-      const selectedDate = document.getElementById('filter-date').value;
-      const tbody = document.getElementById('admin-appointments-tbody');
-
-      const todayStr = new Date().toISOString().split('T')[0];
-      const activeApts = allAppointments.filter(a => a.status !== 'cancelled');
-
-      document.getElementById('stat-total-apts').textContent = activeApts.length;
-      document.getElementById('stat-today-apts').textContent = activeApts.filter(a => a.date === todayStr).length;
-
-      // Filtrar citas
-      let filtered = allAppointments;
-      if (selectedDate) {
-        filtered = filtered.filter(a => a.date === selectedDate);
+      const targetBtn = btnEl || document.querySelector(`.tab-btn[data-tab="${tabName}"]`);
+      if (targetBtn) {
+        targetBtn.classList.remove('btn-secondary');
+        targetBtn.classList.add('btn-gold', 'active');
       }
-      filtered.sort((a, b) => a.date.localeCompare(b.date) || a.hour - b.hour);
+    }
 
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" style="padding: 30px; text-align: center; color: var(--text-muted);">No hay citas registradas para esta fecha.</td></tr>`;
+    // ── Agenda del Día & Llegadas por Hora ──
+    function resetDateFilter() {
+      document.getElementById('filter-date').value = Rules.formatLocalDate(new Date());
+      onFilterDateChanged();
+    }
+
+    function shiftSelectedDate(daysDelta) {
+      const cur = document.getElementById('filter-date').value || Rules.formatLocalDate(new Date());
+      const d = new Date(cur + 'T12:00:00');
+      d.setDate(d.getDate() + daysDelta);
+      document.getElementById('filter-date').value = Rules.formatLocalDate(d);
+      onFilterDateChanged();
+    }
+
+    function onFilterDateChanged() {
+      renderAgendaView();
+    }
+
+    function setScheduleView(mode) {
+      scheduleViewMode = mode;
+      document.getElementById('btn-view-timeline').className = mode === 'timeline' ? 'btn btn-gold btn-sm' : 'btn btn-secondary btn-sm';
+      document.getElementById('btn-view-upcoming').className = mode === 'upcoming' ? 'btn btn-gold btn-sm' : 'btn btn-secondary btn-sm';
+      document.getElementById('admin-hourly-timeline').style.display = mode === 'timeline' ? 'flex' : 'none';
+      document.getElementById('admin-upcoming-table-wrap').style.display = mode === 'upcoming' ? 'block' : 'none';
+      renderAgendaView();
+    }
+
+    function renderAgendaView() {
+      const selectedDate = document.getElementById('filter-date').value || Rules.formatLocalDate(new Date());
+      const dayApts = allAppointments.filter(a => a.date === selectedDate && a.status !== 'cancelled');
+
+      // Estadísticas del día por servicio
+      document.getElementById('stat-day-total').textContent = dayApts.length;
+      document.getElementById('stat-day-eval').textContent = dayApts.filter(a => a.serviceType === 'evaluacion').length;
+      document.getElementById('stat-day-masaje').textContent = dayApts.filter(a => a.serviceType === 'masaje').length;
+      document.getElementById('stat-day-entreno').textContent = dayApts.filter(a => !a.serviceType || a.serviceType === 'entrenamiento').length;
+
+      // Verificar si el día completo está cerrado
+      const closedDay = Rules.isDayClosed(scheduleBlocks, selectedDate);
+      const closedBanner = document.getElementById('selected-day-closed-banner');
+      const quickCloseBtn = document.getElementById('btn-quick-close-day');
+      if (closedDay) {
+        closedBanner.style.display = 'flex';
+        document.getElementById('selected-day-closed-reason').textContent = `Motivo: ${closedDay.reason || 'Cerrado'}`;
+        quickCloseBtn.style.display = 'none';
+      } else {
+        closedBanner.style.display = 'none';
+        quickCloseBtn.style.display = 'inline-flex';
+      }
+
+      if (scheduleViewMode === 'timeline') {
+        renderHourlyTimeline(selectedDate, dayApts, closedDay);
+      } else {
+        renderUpcomingTable();
+      }
+    }
+
+    function renderHourlyTimeline(selectedDate, dayApts, closedDay) {
+      const container = document.getElementById('admin-hourly-timeline');
+
+      container.innerHTML = Rules.HOURS.map(h => {
+        const hourApts = dayApts.filter(a => a.hour === h);
+        const blockedHour = Rules.isHourBlocked(scheduleBlocks, selectedDate, h);
+        const isDisabled = !!(closedDay || blockedHour);
+        const count = hourApts.length;
+
+        const cardClass = isDisabled
+          ? 'hour-schedule-card is-blocked'
+          : (count > 0 ? 'hour-schedule-card has-arrivals' : 'hour-schedule-card');
+
+        const statusBadge = isDisabled
+          ? `<span class="slot-badge" style="background:var(--danger-bg);color:var(--danger);">⛔ Deshabilitada: ${(blockedHour && blockedHour.reason) || (closedDay && closedDay.reason) || 'Cerrado'}</span>`
+          : `<span class="slot-badge" style="${count >= 5 ? 'background:var(--danger-bg);color:var(--danger);' : count > 0 ? 'background:rgba(212,175,55,0.18);color:var(--gold);' : 'background:#222;color:#888;'}">${count} / 5 atletas</span>`;
+
+        const actionBtn = closedDay
+          ? ''
+          : (blockedHour
+            ? `<button class="btn btn-secondary btn-sm" onclick="quickEnableHour('${selectedDate}', ${h})">✅ Habilitar Hora</button>`
+            : `<button class="btn btn-danger btn-sm" onclick="openQuickDisableModal('hour', ${h})">🚫 Deshabilitar Hora</button>`);
+
+        const attendeesHtml = count === 0
+          ? `<div style="font-size:0.82rem;color:var(--text-dim);margin-top:8px;">Sin llegadas programadas en esta hora.</div>`
+          : `<div class="attendee-list">
+              ${hourApts.map(apt => {
+                const svc = Rules.getServiceInfo(apt.serviceType);
+                return `
+                  <div class="attendee-row">
+                    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                      <div>
+                        <strong style="color:#fff;">${apt.userName || 'Atleta'}</strong>
+                        <div style="font-size:0.75rem;color:var(--text-muted);">${apt.userEmail || ''}</div>
+                      </div>
+                      <span class="service-badge" style="color:${svc.color};background:${svc.bg};border-color:${svc.border};">
+                        ${svc.icon} ${svc.label}
+                      </span>
+                    </div>
+                    <button class="btn btn-danger btn-sm" onclick="cancelAptAdmin('${apt.id}')">Cancelar Cita</button>
+                  </div>
+                `;
+              }).join('')}
+            </div>`;
+
+        return `
+          <div class="${cardClass}">
+            <div class="hour-schedule-header">
+              <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                <span style="font-size:1.05rem;font-weight:800;color:var(--gold);min-width:165px;">${Rules.formatHourRange(h)}</span>
+                ${statusBadge}
+              </div>
+              <div>${actionBtn}</div>
+            </div>
+            ${attendeesHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderUpcomingTable() {
+      const todayStr = Rules.formatLocalDate(new Date());
+      const upcoming = allAppointments
+        .filter(a => a.status !== 'cancelled' && a.date >= todayStr)
+        .sort((a, b) => a.date.localeCompare(b.date) || a.hour - b.hour);
+
+      const tbody = document.getElementById('admin-upcoming-tbody');
+      if (upcoming.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="padding:30px;text-align:center;color:var(--text-muted);">No hay citas próximas registradas.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = filtered.map(apt => {
+      tbody.innerHTML = upcoming.map(apt => {
+        const svc = Rules.getServiceInfo(apt.serviceType);
         const count = Rules.slotCount(allAppointments, apt.date, apt.hour);
-        const isCancelled = (apt.status === 'cancelled');
-
         return `
-          <tr style="border-bottom: 1px solid var(--border); ${isCancelled ? 'opacity: 0.5;' : ''}">
+          <tr style="border-bottom: 1px solid var(--border);">
+            <td style="padding: 14px 20px;">${apt.date}</td>
+            <td style="padding: 14px 20px; font-weight: 700; color: var(--gold);">${Rules.formatHourRange(apt.hour)}</td>
             <td style="padding: 14px 20px;">
               <strong>${apt.userName || 'Atleta'}</strong>
               <div style="font-size: 0.75rem; color: var(--text-muted);">${apt.userEmail || ''}</div>
             </td>
-            <td style="padding: 14px 20px;">${apt.date}</td>
-            <td style="padding: 14px 20px; font-weight: 700; color: var(--gold);">${apt.hour}:00 ${apt.hour < 12 ? 'AM' : 'PM'}</td>
             <td style="padding: 14px 20px;">
-              <span class="slot-badge" style="${count >= 5 ? 'background:var(--danger-bg);color:var(--danger);' : 'background:rgba(212,175,55,0.15);color:var(--gold);'}">
-                ${count} / 5 ocupados
+              <span class="service-badge" style="color:${svc.color};background:${svc.bg};border-color:${svc.border};">
+                ${svc.icon} ${svc.label}
               </span>
             </td>
-            <td style="padding: 14px 20px;">
-              ${isCancelled ? '<span style="color:var(--danger);">Cancelada</span>' : '<span style="color:var(--success);">Confirmada</span>'}
-            </td>
+            <td style="padding: 14px 20px;">${count} / 5</td>
             <td style="padding: 14px 20px; text-align: right;">
-              ${!isCancelled ? `
-                <button class="btn btn-danger btn-sm" onclick="cancelAptAdmin('${apt.id}')">Cancelar</button>
-              ` : '—'}
+              <button class="btn btn-danger btn-sm" onclick="cancelAptAdmin('${apt.id}')">Cancelar</button>
             </td>
           </tr>
         `;
@@ -312,27 +596,272 @@
       await loadAdminData();
     }
 
+    // ── Bloqueos rápidos desde la Agenda ──
+    function openQuickDisableModal(kind, hour = null) {
+      const selectedDate = document.getElementById('filter-date').value || Rules.formatLocalDate(new Date());
+      quickDisableTarget = { kind, date: selectedDate, hour };
+
+      const dayApts = allAppointments.filter(a => a.date === selectedDate && a.status !== 'cancelled');
+      const affected = kind === 'day' ? dayApts.length : dayApts.filter(a => a.hour === hour).length;
+
+      document.getElementById('quick-disable-title').textContent = kind === 'day'
+        ? `Deshabilitar todo el día ${selectedDate}`
+        : `Deshabilitar ${Rules.formatHourRange(hour)} (${selectedDate})`;
+
+      const warnEl = document.getElementById('quick-disable-warning');
+      if (affected > 0) {
+        warnEl.style.display = 'block';
+        warnEl.textContent = `⚠️ Atención: Ya hay ${affected} cita(s) agendada(s) en este horario. Al deshabilitarlo no podrán reservar más personas y puedes explicar el motivo en las noticias.`;
+      } else {
+        warnEl.style.display = 'none';
+      }
+
+      document.getElementById('quick-disable-reason').value = '';
+      document.getElementById('quick-disable-news').checked = true;
+      document.getElementById('modal-quick-disable').style.display = 'flex';
+    }
+
+    function closeQuickDisableModal() {
+      document.getElementById('modal-quick-disable').style.display = 'none';
+      quickDisableTarget = null;
+    }
+
+    async function confirmQuickDisable() {
+      if (!quickDisableTarget) return;
+      const reason = document.getElementById('quick-disable-reason').value.trim() || 'Cambio de horario por el coach';
+      const publishNews = document.getElementById('quick-disable-news').checked;
+
+      if (quickDisableTarget.kind === 'day') {
+        await VitalisData.disableDateRange(quickDisableTarget.date, quickDisableTarget.date, reason);
+        if (publishNews) {
+          await publishBlockNews(`⛔ Cerrado el ${formatPrettyDate(quickDisableTarget.date)}`, `El centro no atenderá este día. Motivo: ${reason}`);
+        }
+        showToast('Día deshabilitado correctamente', 'gold');
+      } else {
+        await VitalisData.disableHours(quickDisableTarget.date, [quickDisableTarget.hour], reason);
+        if (publishNews) {
+          await publishBlockNews(
+            `🕒 Horario deshabilitado (${formatPrettyDate(quickDisableTarget.date)})`,
+            `El horario de ${Rules.formatHourRange(quickDisableTarget.hour)} no estará disponible. Motivo: ${reason}`
+          );
+        }
+        showToast('Hora deshabilitada correctamente', 'gold');
+      }
+
+      closeQuickDisableModal();
+      await loadAdminData();
+    }
+
+    async function quickEnableHour(dateStr, hour) {
+      await VitalisData.enableHour(dateStr, hour);
+      showToast('Hora habilitada de nuevo', 'gold');
+      await loadAdminData();
+    }
+
+    async function enableSelectedDay() {
+      const selectedDate = document.getElementById('filter-date').value;
+      if (!selectedDate) return;
+      await VitalisData.enableDay(selectedDate);
+      showToast('Día habilitado de nuevo', 'gold');
+      await loadAdminData();
+    }
+
+    // ── Sección 2: Bloqueos de Múltiples Horas o Días ──
+    function renderBlockHourChips() {
+      const dateStr = document.getElementById('block-hours-date').value || Rules.formatLocalDate(new Date());
+      const grid = document.getElementById('block-hour-chips');
+      const dayClosed = Rules.isDayClosed(scheduleBlocks, dateStr);
+
+      grid.innerHTML = Rules.HOURS.map(h => {
+        const blocked = dayClosed || Rules.isHourBlocked(scheduleBlocks, dateStr, h);
+        const count = Rules.slotCount(allAppointments, dateStr, h);
+        const isSelected = selectedHoursToBlock.has(h) && !blocked;
+
+        return `
+          <button type="button"
+            class="hour-chip ${blocked ? 'already-blocked' : ''} ${isSelected ? 'selected' : ''}"
+            onclick="${blocked ? '' : `toggleBlockHourChip(${h})`}">
+            <div>${Rules.formatHour(h)}</div>
+            <div style="font-size:0.68rem;color:var(--text-muted);margin-top:2px;">
+              ${blocked ? 'Bloqueada' : `${count}/5 citas`}
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function toggleBlockHourChip(hour) {
+      if (selectedHoursToBlock.has(hour)) selectedHoursToBlock.delete(hour);
+      else selectedHoursToBlock.add(hour);
+      renderBlockHourChips();
+    }
+
+    function selectHourPreset(preset) {
+      const dateStr = document.getElementById('block-hours-date').value || Rules.formatLocalDate(new Date());
+      selectedHoursToBlock.clear();
+      const targetHours = preset === 'morning'
+        ? [7, 8, 9, 10, 11, 12]
+        : preset === 'afternoon'
+          ? [13, 14, 15, 16, 17, 18]
+          : preset === 'all'
+            ? Rules.HOURS
+            : [];
+
+      targetHours.forEach(h => {
+        if (!Rules.isHourBlocked(scheduleBlocks, dateStr, h)) {
+          selectedHoursToBlock.add(h);
+        }
+      });
+      renderBlockHourChips();
+    }
+
+    async function submitBlockHours() {
+      const dateStr = document.getElementById('block-hours-date').value;
+      if (!dateStr) return showToast('Elige una fecha', 'danger');
+      if (selectedHoursToBlock.size === 0) return showToast('Selecciona al menos una hora para deshabilitar', 'danger');
+
+      const hoursArr = Array.from(selectedHoursToBlock).sort((a, b) => a - b);
+      const reason = document.getElementById('block-hours-reason').value.trim() || 'Horario deshabilitado por el coach';
+      const publishNews = document.getElementById('block-hours-publish-news').checked;
+
+      await VitalisData.disableHours(dateStr, hoursArr, reason);
+
+      if (publishNews) {
+        const hoursText = hoursArr.map(h => Rules.formatHourRange(h)).join(', ');
+        await publishBlockNews(
+          `🕒 Horarios deshabilitados (${formatPrettyDate(dateStr)})`,
+          `Los siguientes horarios no estarán disponibles: ${hoursText}. Motivo: ${reason}`
+        );
+      }
+
+      selectedHoursToBlock.clear();
+      document.getElementById('block-hours-reason').value = '';
+      showToast(`${hoursArr.length} hora(s) deshabilitada(s) con éxito`, 'gold');
+      await loadAdminData();
+    }
+
+    async function submitBlockDays() {
+      const start = document.getElementById('block-day-start').value;
+      const end = document.getElementById('block-day-end').value || start;
+      if (!start) return showToast('Elige la fecha de inicio', 'danger');
+      if (end < start) return showToast('La fecha final no puede ser menor a la inicial', 'danger');
+
+      const reason = document.getElementById('block-day-reason').value.trim() || 'Centro cerrado por el coach';
+      const publishNews = document.getElementById('block-day-publish-news').checked;
+
+      const dates = await VitalisData.disableDateRange(start, end, reason);
+
+      if (publishNews) {
+        const rangeTitle = start === end
+          ? `⛔ Cerrado el ${formatPrettyDate(start)}`
+          : `⛔ Cerrado del ${formatPrettyDate(start)} al ${formatPrettyDate(end)}`;
+        await publishBlockNews(rangeTitle, `No habrá atención en las fechas indicadas. Motivo: ${reason}`);
+      }
+
+      document.getElementById('block-day-reason').value = '';
+      showToast(`${dates.length} día(s) deshabilitado(s) con éxito`, 'gold');
+      await loadAdminData();
+    }
+
+    function renderActiveBlocksList() {
+      const list = document.getElementById('active-blocks-list');
+      const sorted = [...scheduleBlocks].sort((a, b) => a.date.localeCompare(b.date) || (a.hour || 0) - (b.hour || 0));
+
+      if (sorted.length === 0) {
+        list.innerHTML = '<div style="color:var(--text-muted);font-size:0.88rem;">No hay días ni horas deshabilitadas actualmente. Todos los turnos de Lunes a Sábado están activos.</div>';
+        return;
+      }
+
+      list.innerHTML = sorted.map(b => {
+        const isDay = b.kind === 'day';
+        const label = isDay
+          ? `⛔ Día completo: ${formatPrettyDate(b.date)}`
+          : `🕒 ${formatPrettyDate(b.date)} · ${Rules.formatHourRange(b.hour)}`;
+        const enableCall = isDay
+          ? `enableBlockedDay('${b.date}')`
+          : `quickEnableHour('${b.date}', ${b.hour})`;
+
+        return `
+          <div style="background:var(--bg-main);border:1px solid rgba(230,80,80,0.35);border-radius:var(--radius);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+            <div>
+              <div style="font-weight:700;color:#fff;font-size:0.92rem;">${label}</div>
+              <div style="font-size:0.8rem;color:var(--text-muted);margin-top:2px;">Motivo: ${b.reason || 'Sin motivo especificado'}</div>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="${enableCall}">✅ Habilitar</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function enableBlockedDay(dateStr) {
+      await VitalisData.enableDay(dateStr);
+      showToast('Día habilitado nuevamente', 'gold');
+      await loadAdminData();
+    }
+
+    async function publishBlockNews(title, content) {
+      await VitalisData.saveNews({
+        title,
+        type: 'closed',
+        content,
+        pinned: true,
+        date: new Date().toISOString()
+      });
+    }
+
+    function formatPrettyDate(dateStr) {
+      const d = new Date(dateStr + 'T12:00:00');
+      return d.toLocaleDateString('es-CR', { weekday: 'short', day: 'numeric', month: 'short' });
+    }
+
     // ── Noticias & Cierres ──
     async function handleSaveNews(e) {
       e.preventDefault();
+      const editId = document.getElementById('news-edit-id').value;
       const title = document.getElementById('news-title-input').value.trim();
       const type = document.getElementById('news-type-input').value;
       const content = document.getElementById('news-content-input').value.trim();
       const pinned = document.getElementById('news-pinned-input').checked;
 
-      await VitalisData.saveNews({
+      const payload = {
         title,
         type,
         content,
         pinned,
         date: new Date().toISOString()
-      });
+      };
+      if (editId) payload.id = editId;
 
-      showToast('Aviso publicado correctamente', 'gold');
+      await VitalisData.saveNews(payload);
+      showToast(editId ? 'Aviso actualizado' : 'Aviso publicado en la página', 'gold');
+      resetNewsForm();
+      renderNewsList();
+    }
+
+    function resetNewsForm() {
+      document.getElementById('news-edit-id').value = '';
       document.getElementById('news-title-input').value = '';
+      document.getElementById('news-type-input').value = 'announcement';
       document.getElementById('news-content-input').value = '';
       document.getElementById('news-pinned-input').checked = false;
-      renderNewsList();
+      document.getElementById('news-form-heading').textContent = 'Publicar Noticia o Cierre';
+      document.getElementById('btn-submit-news').textContent = 'Publicar Aviso';
+      document.getElementById('btn-cancel-edit-news').style.display = 'none';
+    }
+
+    async function editNewsItem(id) {
+      const news = await VitalisData.getNews();
+      const item = news.find(n => n.id === id);
+      if (!item) return;
+
+      document.getElementById('news-edit-id').value = item.id;
+      document.getElementById('news-title-input').value = item.title;
+      document.getElementById('news-type-input').value = item.type || 'announcement';
+      document.getElementById('news-content-input').value = item.content;
+      document.getElementById('news-pinned-input').checked = !!item.pinned;
+      document.getElementById('news-form-heading').textContent = 'Editar Aviso';
+      document.getElementById('btn-submit-news').textContent = 'Guardar Cambios';
+      document.getElementById('btn-cancel-edit-news').style.display = 'block';
     }
 
     async function renderNewsList() {
@@ -344,18 +873,21 @@
       }
 
       list.innerHTML = news.map(n => `
-        <div class="card" style="display: flex; justify-content: space-between; align-items: start;">
+        <div class="card" style="display: flex; justify-content: space-between; align-items: start; gap: 12px;">
           <div>
-            <div style="font-size: 0.75rem; color: var(--gold); font-weight: 700; text-transform: uppercase;">
-              ${n.type === 'closed' ? '⛔ DÍA CERRADO' : (n.pinned ? '📌 FIJADO' : 'NOTICIA')}
+            <div style="font-size: 0.75rem; color: ${n.type === 'closed' ? 'var(--danger)' : 'var(--gold)'}; font-weight: 700; text-transform: uppercase;">
+              ${n.type === 'closed' ? '⛔ DÍA / HORARIO CERRADO' : (n.pinned ? '📌 FIJADO' : 'NOTICIA')}
             </div>
             <h4 style="font-size: 1.1rem; color: #fff; margin: 4px 0;">${n.title}</h4>
             <p style="color: var(--text-muted); font-size: 0.88rem;">${n.content}</p>
             <div style="font-size: 0.75rem; color: var(--text-dim); margin-top: 8px;">
-              ${new Date(n.date).toLocaleDateString()}
+              ${new Date(n.date).toLocaleDateString('es-CR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
             </div>
           </div>
-          <button class="btn btn-danger btn-sm" onclick="deleteNewsItem('${n.id}')">Eliminar</button>
+          <div style="display: flex; gap: 6px;">
+            <button class="btn btn-secondary btn-sm" onclick="editNewsItem('${n.id}')">Editar</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteNewsItem('${n.id}')">Eliminar</button>
+          </div>
         </div>
       `).join('');
     }
