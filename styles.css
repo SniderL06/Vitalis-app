@@ -714,14 +714,38 @@ a:hover {
   align-items: start;
 }
 
+.coach-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 50px;
+  align-items: center;
+}
+
 @media (max-width: 960px) {
   .dash-grid,
-  .admin-two-col { grid-template-columns: 1fr; }
-  .hero-grid { grid-template-columns: 1fr; }
-  .week-grid { grid-template-columns: repeat(3, 1fr); }
-  .navbar { padding: 0 20px; }
-}
-@media (max-width: 600px) {
-  .week-grid { grid-template-columns: repeat(2, 1fr); }
+  .admin-two-col,
+  .coach-grid { grid-template-columns: 1fr; gap: 24px; }
+  .hero-grid { grid-template-columns: 1fr; gap: 30px; }
+  .week-grid {
+    grid-template-columns: repeat(6, minmax(112px, 1fr));
+    overflow-x: auto;
+    padding-bottom: 10px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .navbar { padding: 0 18px; height: 66px; }
   .nav-links { display: none; }
+}
+
+@media (max-width: 600px) {
+  .container { padding: 0 14px; }
+  .navbar { padding: 0 12px; height: 62px; }
+  .brand-title { font-size: 1.05rem; letter-spacing: 0.14em; }
+  .brand-badge { width: 30px; height: 30px; }
+  .card { padding: 16px; border-radius: var(--radius); }
+  .modal-box { padding: 20px 16px; }
+  .hero { min-height: auto; padding: 36px 0; }
+  .hero-banner-card img { height: 260px; }
+  .calendar-header { gap: 12px; }
+  .btn-sm { padding: 6px 10px; font-size: 0.78rem; }
+  #user-display-name { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem !important; }
 }

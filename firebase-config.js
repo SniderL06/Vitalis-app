@@ -232,7 +232,7 @@ const VitalisData = {
           .get();
         seedUserWeekCount = userWeekSnap.docs
           .map(d => d.data())
-          .filter(a => a.isoWeek === aptData.isoWeek && a.status !== 'cancelled').length;
+          .filter(a => a.status !== 'cancelled' && Rules.getISOWeek(a.date) === aptData.isoWeek).length;
       } catch (e) {}
 
       const metaBase = db.collection('closedDays').doc('_meta');

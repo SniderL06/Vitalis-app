@@ -75,7 +75,7 @@ const Rules = {
 
   userWeekCount(apts, userId, isoWeek) {
     return apts.filter(a =>
-      a.userId === userId && a.isoWeek === isoWeek && a.status !== 'cancelled'
+      a.userId === userId && a.status !== 'cancelled' && this.getISOWeek(a.date) === isoWeek
     ).length;
   },
 
@@ -106,12 +106,13 @@ const Rules = {
     return false;
   },
 
-  // Semana ISO (YYYY-WNN)
+  // Clave de semana: siempre devuelve la fecha del Lunes de esa semana (YYYY-MM-DD)
   getISOWeek(dateStr) {
-    const d    = new Date(dateStr + 'T12:00:00');
-    const jan1 = new Date(d.getFullYear(), 0, 1);
-    const week = Math.ceil(((d - jan1) / 86400000 + jan1.getDay() + 1) / 7);
-    return `${d.getFullYear()}-W${String(week).padStart(2, '0')}`;
+    const d = new Date(dateStr + 'T12:00:00');
+    const day = d.getDay(); // 0=Dom, 1=Lun, ..., 6=Sab
+    const diff = day === 0 ? -6 : 1 - day;
+    d.setDate(d.getDate() + diff);
+    return this.formatLocalDate(d);
   },
 
   // ¿Es Lunes(1)–Sábado(6)?
